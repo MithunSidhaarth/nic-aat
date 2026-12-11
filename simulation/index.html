@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ants vs genes</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0b10;--bg2:#14121a;--bg3:#1b1922;--line:#2a2733;--line2:#3a3646;--ink:#f3f0ea;--dim:#a29fae;--mute:#6f6b7c;--ant:#ff6b4a;--gene:#62d3ff;--p2:#b493ff;--hi:#f5e663;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;
+  background:radial-gradient(900px 520px at 8% -6%,rgba(255,107,74,.13),transparent 60%),radial-gradient(900px 520px at 96% -4%,rgba(98,211,255,.11),transparent 60%),var(--bg);background-repeat:no-repeat}
+h1,h2,h3{font-family:Syne,sans-serif;line-height:1.02;margin:0}
+h1{font-size:clamp(44px,7vw,108px);font-weight:800;letter-spacing:-.03em}
+h2{font-size:clamp(30px,4.4vw,54px);font-weight:700;letter-spacing:-.015em}
+h3{font-size:21px;font-weight:700}
+p{margin:0}
+a{color:var(--gene)}
+.band{padding-block:clamp(28px,4.4vw,72px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1360px;margin:0 auto}
+.eyebrow{font:500 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--line2)}
+nav{position:sticky;top:0;z-index:20;display:flex;gap:22px;align-items:center;padding:12px max(4vw,16px);background:rgba(12,11,16,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav b{font-family:Syne;font-size:18px;margin-right:auto;display:flex;align-items:center;gap:10px}
+nav b i{width:10px;height:10px;border-radius:50%;background:var(--ant);box-shadow:14px 0 0 var(--gene)}
+nav b span{margin-left:14px}
+nav a{color:var(--dim);text-decoration:none;font-size:15px}
+nav a:hover{color:var(--ink)}
+.hero{display:grid;gap:26px}
+.lede{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:end}
+.lede p{color:var(--dim);font-size:17px;max-width:58ch}
+.lede .keys{display:grid;gap:8px;margin-top:16px;font-size:14px;color:var(--dim)}
+.lede .keys span{display:flex;gap:10px;align-items:center}
+.lede .keys i{width:18px;height:3px;border-radius:2px;flex:none}
+.ch{display:inline-block;will-change:transform}
+.a{color:var(--ant)}.g{color:var(--gene)}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.pane{position:relative;background:linear-gradient(180deg,#17151e,#100e14);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px -40px rgba(0,0,0,.8)}
+.pane.ap{box-shadow:inset 0 1px 0 rgba(255,107,74,.25),0 30px 80px -40px rgba(255,107,74,.25)}
+.pane.gp{box-shadow:inset 0 1px 0 rgba(98,211,255,.25),0 30px 80px -40px rgba(98,211,255,.22)}
+.pane canvas{display:block;width:100%;aspect-ratio:1/1.06;cursor:grab;touch-action:pan-y}
+@media(min-width:900px){.pane canvas{aspect-ratio:auto;height:clamp(420px,calc(100vh - 230px),700px)}}
+.pane canvas:active{cursor:grabbing}
+.pane.custom canvas{cursor:crosshair}
+.tag{position:absolute;left:18px;top:16px;font-family:Syne;font-weight:700;font-size:20px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.tag i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 14px currentColor}
+.cap{position:absolute;left:18px;right:18px;top:46px;font:12.5px/1.45 var(--mono);color:var(--mute);pointer-events:none}
+.cap em{display:block;font-style:normal;color:#56525f}
+.stat{position:absolute;padding-top:26px;background:linear-gradient(transparent,rgba(16,14,20,.92) 45%);left:0;right:0;bottom:0;padding-inline:18px;padding-bottom:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--dim);pointer-events:none}
+.stat strong{display:block;font:500 clamp(19px,2.6vw,28px)/1.15 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.win{position:absolute;right:16px;top:16px;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;background:var(--hi);color:#111;opacity:0;transform:scale(.8);transition:opacity .35s,transform .35s cubic-bezier(.2,1.6,.4,1)}
+.win.on{opacity:1;transform:scale(1)}
+.nogl{padding:40px;color:var(--dim)}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-top:14px}
+.card{background:linear-gradient(180deg,var(--bg2),#110f16);border:1px solid var(--line);border-radius:20px;padding:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s,transform .12s}
+button:hover,select:hover{border-color:#4a4656}
+button:active{transform:scale(.97)}
+button.go{background:var(--ink);color:#111;border-color:var(--ink);font-weight:600;min-width:150px}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:3px;gap:2px;background:#0f0d13;flex-wrap:wrap}
+.seg button{min-height:38px;padding:0 13px;border:0;background:transparent;color:var(--dim);font:500 14px var(--mono)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#111}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 4px}
+.tabs button{border:0;border-radius:0;background:none;min-height:42px;padding:0 12px;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs button.ta[aria-selected=true]{border-bottom-color:var(--ant)}
+.tabs button.tg[aria-selected=true]{border-bottom-color:var(--gene)}
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;margin-top:12px}
+.sl label{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}
+.sl label b{color:var(--ink);font:500 14px var(--mono)}
+input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
+.sl.a input{accent-color:var(--ant)}.sl.g input{accent-color:var(--gene)}
+.lbl{font-size:13px;color:var(--mute);font-family:var(--mono);margin:14px 0 6px;display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:99px;font-size:14px;color:var(--dim);cursor:pointer;user-select:none}
+.chip input{accent-color:var(--ink);margin:0}
+.hint{font-size:14px;color:var(--dim);margin-top:12px}
+.bar{height:4px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ant),var(--gene));width:0}
+svg text{fill:var(--dim);font:12px "IBM Plex Mono",monospace}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--dim)}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:currentColor}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:28px}
+.formula{font-size:clamp(16px,1.8vw,19px);padding:10px 0 4px;color:var(--ink)}
+.genes{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:nowrap}
+.gn{flex:1;max-width:46px;aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:var(--bg3);border:1px solid var(--line);font:500 15px var(--mono);will-change:transform}
+.gn.p1{background:#123244;border-color:var(--gene);color:#cdeffd}
+.gn.p2{background:#271d44;border-color:var(--p2);color:#e4d9ff}
+.gn.dimc{opacity:.35}
+.gn.mu{box-shadow:0 0 0 2px var(--hi)}
+.small{font-size:13px;color:var(--dim)}
+.maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.map{background:#0f0d13;border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;text-align:center;font-size:12px;color:var(--dim)}
+.map b{display:block;font:500 14px var(--mono);color:var(--ink)}
+.obs{display:grid;gap:6px;margin-top:12px}
+.ob{display:grid;grid-template-columns:22px minmax(0,1fr) 92px;gap:10px;align-items:center;font:13px var(--mono);color:var(--dim)}
+.ob .tr{position:relative;height:16px;background:#0f0d13;border-radius:5px;overflow:hidden}
+.ob .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .35s}
+.ob .tr i.e{background:rgba(255,107,74,.28)}
+.ob .tr i.o{background:var(--ant);top:5px;bottom:5px}
+.res{display:grid;gap:10px;margin-top:20px}
+.rr{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center}
+.rr b{font-family:Syne}
+.bl{display:flex;align-items:center;gap:8px;margin:4px 0;font:13px var(--mono)}.bl i{display:block;height:20px;border-radius:6px;width:0;flex:none;max-width:calc(100% - 70px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:14px var(--mono);font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--dim);font-weight:500;font-family:"IBM Plex Sans"}
+textarea{width:100%;min-height:110px;font:14px/1.4 var(--mono);background:#0b0a0e;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--dim)}
+footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.kpi strong{display:block;font:500 clamp(28px,4vw,46px)/1.1 var(--mono);margin-bottom:6px}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+.reveal.in{opacity:1;transform:none}
+.b3d{display:inline-flex;align-items:center;gap:12px;min-height:50px;padding:0 20px 0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:linear-gradient(120deg,rgba(255,107,74,.22),rgba(98,211,255,.22));color:var(--ink);font-weight:600;perspective:240px;box-shadow:0 12px 40px -14px rgba(98,211,255,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.b3d:hover{border-color:rgba(255,255,255,.4);background:linear-gradient(120deg,rgba(255,107,74,.32),rgba(98,211,255,.32))}
+.b3d.sm{min-height:42px;font-size:14px;padding:0 16px 0 12px}
+.cube{width:20px;height:20px;position:relative;transform-style:preserve-3d;animation:cspin 7s linear infinite;flex:none}
+.cube i{position:absolute;inset:0;border:1.5px solid #f3f0ea;background:rgba(98,211,255,.14)}
+.cube i:nth-child(1){transform:translateZ(10px)}.cube i:nth-child(2){transform:rotateY(180deg) translateZ(10px)}.cube i:nth-child(3){transform:rotateY(90deg) translateZ(10px);background:rgba(255,107,74,.2)}
+.cube i:nth-child(4){transform:rotateY(-90deg) translateZ(10px);background:rgba(255,107,74,.2)}.cube i:nth-child(5){transform:rotateX(90deg) translateZ(10px)}.cube i:nth-child(6){transform:rotateX(-90deg) translateZ(10px)}
+@keyframes cspin{from{transform:rotateX(-24deg) rotateY(0)}to{transform:rotateX(-24deg) rotateY(360deg)}}
+.cta3d{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.cin{position:fixed;inset:0;z-index:100;background:#04050a;color:#e9eef7;overflow:hidden}
+.cin canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cin .lb{position:absolute;left:0;right:0;height:5.5vh;background:#000;z-index:2;animation:lbin 1.4s cubic-bezier(.16,1,.3,1) both}
+.cin .lb.top{top:0}.cin .lb.bot{bottom:0;animation-name:lbin2}
+@keyframes lbin{from{transform:translateY(-100%)}}@keyframes lbin2{from{transform:translateY(100%)}}
+.cin-head{position:absolute;left:max(4vw,16px);top:calc(5.5vh + 18px);z-index:3;max-width:min(60ch,60vw);pointer-events:none}
+.cin-k{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#8d9bb2}
+.cin.aco .cin-k{color:#ff9d85}.cin.ga .cin-k{color:#8fe0ff}
+.cin-t{font:700 clamp(26px,3.6vw,48px)/1.04 Syne,sans-serif;margin-top:8px;text-shadow:0 0 30px rgba(0,0,0,.7)}
+.cin-hud{position:absolute;right:max(4vw,16px);top:calc(5.5vh + 18px);z-index:3;display:grid;gap:10px;text-align:right;font:12px/1.4 var(--mono);color:#8d9bb2;pointer-events:none}
+.cin-hud b{display:block;font:500 clamp(18px,2.3vw,28px)/1.2 var(--mono);color:#fff;font-variant-numeric:tabular-nums}
+.cin-cap{position:absolute;left:50%;bottom:calc(5.5vh + 74px);transform:translateX(-50%);width:min(780px,calc(100% - 32px));margin:0;text-align:center;font-size:clamp(15px,1.55vw,19px);line-height:1.5;z-index:3;text-shadow:0 2px 18px #000,0 0 3px #000;transition:opacity .3s;pointer-events:none}
+.cin-ctl{position:absolute;left:0;right:0;bottom:calc(5.5vh + 16px);display:flex;justify-content:center;gap:8px;z-index:4;flex-wrap:wrap;padding:0 12px}
+.cin-ctl button{min-height:42px;font-size:14px;background:rgba(18,22,32,.72);backdrop-filter:blur(8px);border-color:rgba(255,255,255,.16)}
+.cin-prog{position:absolute;left:max(4vw,16px);right:max(4vw,16px);bottom:calc(5.5vh + 4px);display:flex;gap:6px;z-index:3}
+.cin-prog span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.14)}
+.cin-prog span.done{background:rgba(255,255,255,.6)}.cin.aco .cin-prog span.cur{background:#ff6b4a}.cin.ga .cin-prog span.cur{background:#62d3ff}
+.cin-labels{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.cl{position:absolute;left:0;top:0;font:12.5px var(--mono);color:#e9eef7;background:rgba(6,8,14,.74);border:1px solid rgba(255,255,255,.18);padding:4px 9px;border-radius:8px;white-space:nowrap;backdrop-filter:blur(4px);transition:opacity .25s}
+.cl b{color:#fff;font-weight:500}.cl.hot{border-color:#ff6b4a;box-shadow:0 0 18px rgba(255,107,74,.35)}.cl.g{border-color:#62d3ff;box-shadow:0 0 18px rgba(98,211,255,.3)}.cl.y{border-color:#f5e663;box-shadow:0 0 18px rgba(245,230,99,.35)}
+.cin-end{position:absolute;inset:0;z-index:5;display:none;place-content:center;gap:20px;text-align:center;background:radial-gradient(closest-side,rgba(4,5,10,.82),rgba(4,5,10,.4));padding:20px}
+.cin-end.on{display:grid;animation:fin .8s both}@keyframes fin{from{opacity:0}}
+.cin-end h3{font-size:clamp(26px,4vw,46px)}
+@media(max-width:620px){.cin-hud{bottom:auto;top:calc(5.5vh + 92px);left:16px;right:16px;text-align:left;grid-auto-flow:column;justify-content:start;gap:16px}.cin-hud b{font-size:17px}.cin-cap{bottom:calc(5.5vh + 116px);font-size:14px}.cin-ctl button{min-height:38px;padding:0 12px;font-size:13px}.cin-head{max-width:calc(100% - 32px)}}
+@media(max-width:900px){.lede,.deck,.two{grid-template-columns:minmax(0,1fr)}nav a{display:none}}
+nav .b3d{min-height:38px}
+@media(max-width:620px){.ctl{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.ctl button{padding:0 10px}button.go{min-width:0}.rr{grid-template-columns:72px minmax(0,1fr)}.cap{font-size:11.5px}.tag{font-size:18px}.card{padding:16px}.lab-btns button{padding:0 14px;font-size:14px}.arena{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:minmax(0,1fr)}.sliders{grid-template-columns:minmax(0,1fr)}.maps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:40px">Loading the simulation…</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+{
+const TSP = {"eil51":{"optimum":426,"coords":[[37,52],[49,49],[52,64],[20,26],[40,30],[21,47],[17,63],[31,62],[52,33],[51,21],[42,41],[31,32],[5,25],[12,42],[36,16],[52,41],[27,23],[17,33],[13,13],[57,58],[62,42],[42,57],[16,57],[8,52],[7,38],[27,68],[30,48],[43,67],[58,48],[58,27],[37,69],[38,46],[46,10],[61,33],[62,63],[63,69],[32,22],[45,35],[59,15],[5,6],[10,17],[21,10],[5,64],[30,15],[39,10],[32,39],[25,32],[25,55],[48,28],[56,37],[30,40]]},"berlin52":{"optimum":7542,"coords":[[565,575],[25,185],[345,750],[945,685],[845,655],[880,660],[25,230],[525,1000],[580,1175],[650,1130],[1605,620],[1220,580],[1465,200],[1530,5],[845,680],[725,370],[145,665],[415,635],[510,875],[560,365],[300,465],[520,585],[480,415],[835,625],[975,580],[1215,245],[1320,315],[1250,400],[660,180],[410,250],[420,555],[575,665],[1150,1160],[700,580],[685,595],[685,610],[770,610],[795,645],[720,635],[760,650],[475,960],[95,260],[875,920],[700,500],[555,815],[830,485],[1170,65],[830,610],[605,625],[595,360],[1340,725],[1740,245]]},"st70":{"optimum":675,"coords":[[64,96],[80,39],[69,23],[72,42],[48,67],[58,43],[81,34],[79,17],[30,23],[42,67],[7,76],[29,51],[78,92],[64,8],[95,57],[57,91],[40,35],[68,40],[92,34],[62,1],[28,43],[76,73],[67,88],[93,54],[6,8],[87,18],[30,9],[77,13],[78,94],[55,3],[82,88],[73,28],[20,55],[27,43],[95,86],[67,99],[48,83],[75,81],[8,19],[20,18],[54,38],[63,36],[44,33],[52,18],[12,13],[25,5],[58,85],[5,67],[90,9],[41,76],[25,76],[37,64],[56,63],[10,55],[98,7],[16,74],[89,60],[48,82],[81,76],[29,60],[17,22],[5,45],[79,70],[9,100],[17,82],[74,67],[10,68],[48,19],[83,86],[84,94]]},"eil76":{"optimum":538,"coords":[[22,22],[36,26],[21,45],[45,35],[55,20],[33,34],[50,50],[55,45],[26,59],[40,66],[55,65],[35,51],[62,35],[62,57],[62,24],[21,36],[33,44],[9,56],[62,48],[66,14],[44,13],[26,13],[11,28],[7,43],[17,64],[41,46],[55,34],[35,16],[52,26],[43,26],[31,76],[22,53],[26,29],[50,40],[55,50],[54,10],[60,15],[47,66],[30,60],[30,50],[12,17],[15,14],[16,19],[21,48],[50,30],[51,42],[50,15],[48,21],[12,38],[15,56],[29,39],[54,38],[55,57],[67,41],[10,70],[6,25],[65,27],[40,60],[70,64],[64,4],[36,6],[30,20],[20,30],[15,5],[50,70],[57,72],[45,42],[38,33],[50,4],[66,8],[59,5],[35,60],[27,24],[40,20],[40,37],[40,40]]},"kroA100":{"optimum":21282,"coords":[[1380,939],[2848,96],[3510,1671],[457,334],[3888,666],[984,965],[2721,1482],[1286,525],[2716,1432],[738,1325],[1251,1832],[2728,1698],[3815,169],[3683,1533],[1247,1945],[123,862],[1234,1946],[252,1240],[611,673],[2576,1676],[928,1700],[53,857],[1807,1711],[274,1420],[2574,946],[178,24],[2678,1825],[1795,962],[3384,1498],[3520,1079],[1256,61],[1424,1728],[3913,192],[3085,1528],[2573,1969],[463,1670],[3875,598],[298,1513],[3479,821],[2542,236],[3955,1743],[1323,280],[3447,1830],[2936,337],[1621,1830],[3373,1646],[1393,1368],[3874,1318],[938,955],[3022,474],[2482,1183],[3854,923],[376,825],[2519,135],[2945,1622],[953,268],[2628,1479],[2097,981],[890,1846],[2139,1806],[2421,1007],[2290,1810],[1115,1052],[2588,302],[327,265],[241,341],[1917,687],[2991,792],[2573,599],[19,674],[3911,1673],[872,1559],[2863,558],[929,1766],[839,620],[3893,102],[2178,1619],[3822,899],[378,1048],[1178,100],[2599,901],[3416,143],[2961,1605],[611,1384],[3113,885],[2597,1830],[2586,1286],[161,906],[1429,134],[742,1025],[1625,1651],[1187,706],[1787,1009],[22,987],[3640,43],[3756,882],[776,392],[1724,1642],[198,1810],[3950,1558]]}};
+const REF = {"rows": [{"instance": "eil51", "cities": "51", "optimum": "426", "algorithm": "ACO", "runs": "30", "evaluations_per_run": "50001", "best": "426", "worst": "431", "median": "428.0", "mean": "428.2", "std": "1.32", "best_gap_percent": "0.0", "mean_gap_percent": "0.516", "runs_hitting_optimum": "4", "mean_convergence_iteration": "618.5", "std_convergence_iteration": "127.9", "mean_wall_time_s": "1.737", "std_wall_time_s": "0.074"}, {"instance": "eil51", "cities": "51", "optimum": "426", "algorithm": "GA", "runs": "30", "evaluations_per_run": "50000", "best": "435", "worst": "476", "median": "452.0", "mean": "451.67", "std": "8.16", "best_gap_percent": "2.113", "mean_gap_percent": "6.025", "runs_hitting_optimum": "0", "mean_convergence_iteration": "704.0", "std_convergence_iteration": "194.2", "mean_wall_time_s": "2.116", "std_wall_time_s": "0.198"}, {"instance": "berlin52", "cities": "52", "optimum": "7542", "algorithm": "ACO", "runs": "30", "evaluations_per_run": "50001", "best": "7542", "worst": "7542", "median": "7542.0", "mean": "7542.0", "std": "0.0", "best_gap_percent": "0.0", "mean_gap_percent": "0.0", "runs_hitting_optimum": "30", "mean_convergence_iteration": "392.2", "std_convergence_iteration": "59.4", "mean_wall_time_s": "1.852", "std_wall_time_s": "0.065"}, {"instance": "berlin52", "cities": "52", "optimum": "7542", "algorithm": "GA", "runs": "30", "evaluations_per_run": "50000", "best": "7542", "worst": "8450", "median": "8050.5", "mean": "8042.87", "std": "185.21", "best_gap_percent": "0.0", "mean_gap_percent": "6.641", "runs_hitting_optimum": "1", "mean_convergence_iteration": "766.2", "std_convergence_iteration": "154.7", "mean_wall_time_s": "2.194", "std_wall_time_s": "0.251"}, {"instance": "st70", "cities": "70", "optimum": "675", "algorithm": "ACO", "runs": "30", "evaluations_per_run": "50001", "best": "677", "worst": "699", "median": "682.0", "mean": "684.7", "std": "6.46", "best_gap_percent": "0.296", "mean_gap_percent": "1.437", "runs_hitting_optimum": "0", "mean_convergence_iteration": "897.2", "std_convergence_iteration": "80.4", "mean_wall_time_s": "2.822", "std_wall_time_s": "0.106"}, {"instance": "st70", "cities": "70", "optimum": "675", "algorithm": "GA", "runs": "30", "evaluations_per_run": "50000", "best": "687", "worst": "768", "median": "727.0", "mean": "729.2", "std": "19.93", "best_gap_percent": "1.778", "mean_gap_percent": "8.03", "runs_hitting_optimum": "0", "mean_convergence_iteration": "917.2", "std_convergence_iteration": "66.7", "mean_wall_time_s": "2.004", "std_wall_time_s": "0.1"}, {"instance": "eil76", "cities": "76", "optimum": "538", "algorithm": "ACO", "runs": "30", "evaluations_per_run": "50001", "best": "538", "worst": "546", "median": "540.5", "mean": "541.23", "std": "2.69", "best_gap_percent": "0.0", "mean_gap_percent": "0.601", "runs_hitting_optimum": "4", "mean_convergence_iteration": "850.6", "std_convergence_iteration": "90.0", "mean_wall_time_s": "3.131", "std_wall_time_s": "0.083"}, {"instance": "eil76", "cities": "76", "optimum": "538", "algorithm": "GA", "runs": "30", "evaluations_per_run": "50000", "best": "580", "worst": "627", "median": "596.0", "mean": "597.63", "std": "11.61", "best_gap_percent": "7.807", "mean_gap_percent": "11.084", "runs_hitting_optimum": "0", "mean_convergence_iteration": "929.1", "std_convergence_iteration": "59.9", "mean_wall_time_s": "1.988", "std_wall_time_s": "0.103"}, {"instance": "kroA100", "cities": "100", "optimum": "21282", "algorithm": "ACO", "runs": "30", "evaluations_per_run": "50001", "best": "21330", "worst": "22071", "median": "21443.0", "mean": "21477.6", "std": "149.61", "best_gap_percent": "0.226", "mean_gap_percent": "0.919", "runs_hitting_optimum": "0", "mean_convergence_iteration": "913.1", "std_convergence_iteration": "83.0", "mean_wall_time_s": "4.819", "std_wall_time_s": "0.138"}, {"instance": "kroA100", "cities": "100", "optimum": "21282", "algorithm": "GA", "runs": "30", "evaluations_per_run": "50000", "best": "24148", "worst": "29139", "median": "26335.5", "mean": "26434.27", "std": "1177.15", "best_gap_percent": "13.467", "mean_gap_percent": "24.21", "runs_hitting_optimum": "0", "mean_convergence_iteration": "982.4", "std_convergence_iteration": "16.9", "mean_wall_time_s": "1.994", "std_wall_time_s": "0.088"}], "label": "reference run of aco_vs_ga.py (master seed 2026)"};
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const {useState,useEffect,useRef,useMemo,useCallback} = React;
+const html = htm.bind(React.createElement);
+const T = THREE;
+
+/* ---------- seeded RNG (mulberry32) ---------- */
+function mkRng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- TSP helpers (TSPLIB EUC_2D) ---------- */
+function distM(c){const n=c.length,D=new Float64Array(n*n);for(let i=0;i<n;i++)for(let j=0;j<n;j++){const dx=c[i][0]-c[j][0],dy=c[i][1]-c[j][1];D[i*n+j]=Math.floor(Math.sqrt(dx*dx+dy*dy)+.5)}return D}
+function tlen(t,D,n){let s=0;for(let i=0;i<n;i++)s+=D[t[i]*n+t[(i+1)%n]];return s}
+
+/* ---------- MAX-MIN Ant System (same rules as aco_vs_ga.py) ---------- */
+class ACO{
+  constructor(D,n,P,seed){
+    Object.assign(this,{D,n,m:P.pop,al:P.alpha,be:P.beta,rho:P.rho,r:mkRng(seed),iter:0,evals:0,best:Infinity,bestT:null,hist:[],tours:[]});
+    this.eb=new Float64Array(n*n);for(let i=0;i<n*n;i++)this.eb[i]=D[i]>0?Math.pow(1/D[i],this.be):0;
+    const vis=new Uint8Array(n),t=[0];vis[0]=1;
+    for(let k=1;k<n;k++){let c=t[k-1],b=-1,bd=Infinity;for(let j=0;j<n;j++)if(!vis[j]&&D[c*n+j]<bd){bd=D[c*n+j];b=j}t.push(b);vis[b]=1}
+    this.evals=1;this.pd=Math.pow(.05,1/n);this.bounds(tlen(t,D,n));
+    this.tau=new Float64Array(n*n).fill(this.tmax);this.ch=new Float64Array(n*n);this.w=new Float64Array(n);
+  }
+  bounds(L){this.tmax=1/(this.rho*L);this.tmin=Math.min(this.tmax,this.tmax*(1-this.pd)/((this.n/2-1)*this.pd))}
+  step(){
+    const {n,m,D,tau,ch,eb,r,w}=this;
+    for(let i=0;i<n*n;i++)ch[i]=(this.al===1?tau[i]:Math.pow(tau[i],this.al))*eb[i];
+    let ibL=Infinity,ibT=null;const vis=new Uint8Array(n),tours=[];
+    for(let a=0;a<m;a++){
+      vis.fill(0);const t=new Int32Array(n);let c=Math.floor(r()*n);t[0]=c;vis[c]=1;
+      for(let s=1;s<n;s++){let tot=0;const o=c*n;for(let j=0;j<n;j++){w[j]=vis[j]?0:ch[o+j];tot+=w[j]}
+        let x=r()*tot,j=0,last=-1;for(;j<n;j++){if(!vis[j]){last=j;x-=w[j];if(x<=0)break}}if(j>=n)j=last;
+        t[s]=j;vis[j]=1;c=j}
+      tours.push(t);
+      const L=tlen(t,D,n);if(L<ibL){ibL=L;ibT=t}
+    }
+    this.evals+=m;this.tours=tours;
+    if(ibL<this.best){this.best=ibL;this.bestT=ibT;this.bounds(ibL)}
+    const e=1-this.rho;for(let i=0;i<n*n;i++)tau[i]*=e;
+    const d=1/ibL;for(let i=0;i<n;i++){const p=ibT[i],q=ibT[(i+1)%n];tau[p*n+q]+=d;tau[q*n+p]+=d}
+    for(let i=0;i<n*n;i++)tau[i]=tau[i]<this.tmin?this.tmin:tau[i]>this.tmax?this.tmax:tau[i];
+    this.iter++;this.hist.push(this.best);this.ib=ibT;
+  }
+}
+
+/* ---------- permutation GA (same rules as aco_vs_ga.py) ---------- */
+class GA{
+  constructor(D,n,P,seed){
+    Object.assign(this,{D,n,N:P.pop,pc:P.pc,pm:P.pm/n,k:P.k,el:P.el,r:mkRng(seed^0x9e3779b9),iter:0,hist:[]});
+    this.pop=[];for(let i=0;i<this.N;i++){const t=Int32Array.from({length:n},(_,j)=>j);for(let j=n-1;j>0;j--){const q=Math.floor(this.r()*(j+1));[t[j],t[q]]=[t[q],t[j]]}this.pop.push(t)}
+    this.fit=this.pop.map(t=>tlen(t,D,n));this.evals=this.N;this.rec();
+  }
+  rec(){let b=0;for(let i=1;i<this.N;i++)if(this.fit[i]<this.fit[b])b=i;const prev=this.hist.length?this.hist[this.hist.length-1]:Infinity;
+    if(this.fit[b]<prev){this.best=this.fit[b];this.bestT=this.pop[b].slice()}this.hist.push(Math.min(prev,this.fit[b]));this.iter++}
+  sel(){let b=Math.floor(this.r()*this.N);for(let i=1;i<this.k;i++){const c=Math.floor(this.r()*this.N);if(this.fit[c]<this.fit[b])b=c}return this.pop[b]}
+  ox(p1,p2){const n=this.n;let a=Math.floor(this.r()*(n+1)),b=Math.floor(this.r()*(n+1));if(a>b)[a,b]=[b,a];
+    const c=new Int32Array(n),inS=new Uint8Array(n);for(let i=a;i<b;i++){c[i]=p1[i];inS[p1[i]]=1}
+    let pos=b%n;for(let k=0;k<n;k++){const g=p2[(b+k)%n];if(!inS[g]){c[pos]=g;pos=(pos+1)%n}}return c}
+  mut(t){const n=this.n;for(let s=0;s<n;s++)if(this.r()<this.pm){let i=Math.floor(this.r()*n),j=Math.floor(this.r()*n);if(i>j)[i,j]=[j,i];while(i<j){[t[i],t[j]]=[t[j],t[i]];i++;j--}}return t}
+  step(){
+    const kids=[];for(let i=0;i<this.N;i+=2){const p1=this.sel(),p2=this.sel();let c1,c2;
+      if(this.r()<this.pc){c1=this.ox(p1,p2);c2=this.ox(p2,p1)}else{c1=p1.slice();c2=p2.slice()}kids.push(this.mut(c1),this.mut(c2))}
+    const kf=kids.map(t=>tlen(t,this.D,this.n));this.evals+=this.N;
+    const E=Math.min(this.el,this.N),eo=[...this.fit.keys()].sort((x,y)=>this.fit[x]-this.fit[y]).slice(0,E),wo=[...kf.keys()].sort((x,y)=>kf[y]-kf[x]).slice(0,E);
+    eo.forEach((e,i)=>{kids[wo[i]]=this.pop[e];kf[wo[i]]=this.fit[e]});this.pop=kids;this.fit=kf;this.rec();
+  }
+  /* share of edges in the population that also appear in the best tour */
+  agreement(){const n=this.n,b=this.bestT;if(!b)return 0;const nx=new Int32Array(n),pv=new Int32Array(n);for(let i=0;i<n;i++){nx[b[i]]=b[(i+1)%n];pv[b[(i+1)%n]]=b[i]}
+    let s=0;for(const t of this.pop)for(let i=0;i<n;i++){const u=t[i],v=t[(i+1)%n];if(nx[u]===v||pv[u]===v)s++}return s/(n*this.N)}
+}
+
+/* ---------- 3D stages (three.js) ---------- */
+const SEG=10,KANTS=16,LAYERS=16,TOP=.52,R0=1.62;
+function mkNorm(coords,fixed){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  if(fixed){x0=y0=0;x1=y1=1000}else for(const[x,y]of coords){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const s=2.25/Math.max(x1-x0,y1-y0,1e-9),cx=(x0+x1)/2,cy=(y0+y1)/2;
+  return{P:coords.map(([x,y])=>[(x-cx)*s,-(y-cy)*s]),inv:(wx,wz)=>[Math.round(wx/s+cx),Math.round(-wz/s+cy)]}}
+function lineObj(nseg,mat){const g=new T.BufferGeometry(),N=Math.max(1,nseg)*6;
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array(N),3).setUsage(T.DynamicDrawUsage));
+  g.setAttribute('color',new T.BufferAttribute(new Float32Array(N),3).setUsage(T.DynamicDrawUsage));
+  g.setDrawRange(0,0);const o=new T.LineSegments(g,mat);o.frustumCulled=false;return o}
+const addMat=()=>new T.LineBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+
+class Stage{
+  constructor(canvas,hex){
+    this.canvas=canvas;this.col=new T.Color(hex);
+    this.r=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+    this.r.setPixelRatio(Math.min(2,devicePixelRatio||1));
+    const sc=this.scene=new T.Scene();
+    this.cam=new T.PerspectiveCamera(34,1,.05,40);
+    sc.add(new T.HemisphereLight(0xfff4ea,0x1a1822,.85));
+    const dl=new T.DirectionalLight(0xffffff,.7);dl.position.set(2,5,2);sc.add(dl);
+    const plate=new T.Mesh(new T.CylinderGeometry(1.74,1.8,.07,96),new T.MeshStandardMaterial({color:0x16141c,roughness:.95,metalness:.05}));plate.position.y=-.036;sc.add(plate);
+    const rim=new T.Mesh(new T.TorusGeometry(1.74,.005,8,180),new T.MeshBasicMaterial({color:hex,transparent:true,opacity:.55}));rim.rotation.x=Math.PI/2;sc.add(rim);
+    const pg=new T.PolarGridHelper(1.66,12,6,96,0x2b2735,0x1f1c27);pg.position.y=.001;sc.add(pg);
+    this.cityGeo=new T.SphereGeometry(.027,18,12);
+    this.cityMat=new T.MeshStandardMaterial({color:0xf3f0ea,emissive:0x3a3630,roughness:.35});
+    this.tubeGeo=new T.CylinderGeometry(1,1,1,8,1,true);
+    this.tubeMat=new T.MeshStandardMaterial({color:hex,emissive:hex,emissiveIntensity:.42,roughness:.45});
+    this.M=new T.Matrix4();this.Q=new T.Quaternion();this.V=new T.Vector3();this.S=new T.Vector3();this.A=new T.Vector3();this.B=new T.Vector3();this.UP=new T.Vector3(0,1,0);
+    this.P=[];this.w=0;this.h=0;
+  }
+  swap(key,obj,own){const o=this[key];if(o){this.scene.remove(o);if(own)o.geometry.dispose()}obj.frustumCulled=false;this[key]=obj;this.scene.add(obj)}
+  setCities(P){this.P=P;const n=P.length;
+    this.swap('cities',new T.InstancedMesh(this.cityGeo,this.cityMat,Math.max(1,n)));this.cities.count=n;
+    this.swap('tubes',new T.InstancedMesh(this.tubeGeo,this.tubeMat,Math.max(1,n)));this.tubes.count=0}
+  placeCities(drop){const P=this.P;for(let i=0;i<P.length;i++){this.M.makeTranslation(P[i][0],.027+(drop[i]||0)*.95,P[i][1]);this.cities.setMatrixAt(i,this.M)}this.cities.instanceMatrix.needsUpdate=true}
+  setTubes(t,y,rad){const P=this.P,n=P.length;if(!t||t.length!==n||n<2){this.tubes.count=0;return}
+    for(let i=0;i<n;i++){const p=P[t[i]],q=P[t[(i+1)%n]];this.A.set(p[0],y,p[1]);this.B.set(q[0],y,q[1]);this.V.subVectors(this.B,this.A);const L=this.V.length()||1e-6;this.V.divideScalar(L);
+      this.Q.setFromUnitVectors(this.UP,this.V);this.A.add(this.B).multiplyScalar(.5);this.S.set(rad,L,rad);this.M.compose(this.A,this.Q,this.S);this.tubes.setMatrixAt(i,this.M)}
+    this.tubes.count=n;this.tubes.instanceMatrix.needsUpdate=true}
+  render(v){const c=this.canvas,w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+    if(w!==this.w||h!==this.h){this.w=w;this.h=h;this.r.setSize(w,h,false);const as=w/h;this.cam.aspect=as;this.cam.fov=as>=1?40:2*Math.atan(Math.tan(20*Math.PI/180)/as)*180/Math.PI;this.cam.updateProjectionMatrix()}
+    this.cam.position.set(Math.sin(v.yaw)*Math.cos(v.pitch)*v.dist,Math.sin(v.pitch)*v.dist,Math.cos(v.yaw)*Math.cos(v.pitch)*v.dist);this.cam.lookAt(0,.06,0);this.r.render(this.scene,this.cam)}
+  pick(e){const r=this.canvas.getBoundingClientRect(),nd=new T.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),rc=new T.Raycaster(),hit=new T.Vector3();
+    rc.setFromCamera(nd,this.cam);return rc.ray.intersectPlane(new T.Plane(this.UP,0),hit)?[hit.x,hit.z]:null}
+  dispose(){this.r.dispose()}
+}
+
+class AcoStage extends Stage{
+  constructor(c){super(c,0xff6b4a);this.phMat=addMat();this.trMat=addMat();
+    this.ants=new T.InstancedMesh(new T.SphereGeometry(.022,14,10),new T.MeshBasicMaterial({color:0xffc6b5}),KANTS);this.ants.count=0;this.ants.frustumCulled=false;this.scene.add(this.ants)}
+  setCities(P){super.setCities(P);const n=P.length;this.swap('ph',lineObj(n*(n-1)/2*SEG,this.phMat),true);this.swap('tr',lineObj(KANTS*n,this.trMat),true);this.phIter=-1}
+  /* pheromone: one arc per edge, height and glow from the live tau matrix */
+  pher(a,show){const g=this.ph.geometry,P=this.P,n=P.length;
+    if(!a||!show||a.n!==n){g.setDrawRange(0,0);this.phIter=-1;return}
+    if(a.iter===this.phIter)return;this.phIter=a.iter;
+    const tau=a.tau,pos=g.attributes.position.array,col=g.attributes.color.array,{r:cr,g:cg,b:cb}=this.col;
+    let lo=Infinity,hi=-Infinity;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const v=tau[i*n+j];if(v<lo)lo=v;if(v>hi)hi=v}
+    const span=hi-lo;let k=0;
+    if(span>1e-12)for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const v=(tau[i*n+j]-lo)/span;if(v<.05)continue;
+      const h=.02+v*.34,br=Math.pow(v,1.5)*.7,p=P[i],q=P[j];
+      for(let s=0;s<SEG;s++)for(const t of[s/SEG,(s+1)/SEG]){pos[k]=p[0]+(q[0]-p[0])*t;pos[k+1]=.012+4*h*t*(1-t);pos[k+2]=p[1]+(q[1]-p[1])*t;
+        const gl=br*(.55+.45*Math.sin(Math.PI*t));col[k]=cr*gl;col[k+1]=cg*gl;col[k+2]=cb*gl;k+=3}}
+    g.setDrawRange(0,k/3);g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true}
+  /* real ants of one iteration, walking the tours they constructed, in construction order */
+  walk(snap,u,show){const P=this.P,n=P.length,g=this.tr.geometry;
+    if(!snap||!show||n<2||!snap.length||snap[0].length!==n){this.ants.count=0;g.setDrawRange(0,0);return}
+    const K=Math.min(KANTS,snap.length),pos=g.attributes.position.array,col=g.attributes.color.array,pp=Math.min(u,.99999)*n,i0=Math.floor(pp),f=pp-i0,{r:cr,g:cg,b:cb}=this.col;let k=0;
+    for(let a=0;a<K;a++){const t=snap[a];
+      for(let s=0;s<=i0&&s<n;s++){const p=P[t[s]],q=P[t[(s+1)%n]],ff=s<i0?1:f;if(ff<=0)break;
+        const rec=1-(pp-s)/n,br=.08+.6*rec*rec;
+        pos[k]=p[0];pos[k+1]=.009;pos[k+2]=p[1];pos[k+3]=p[0]+(q[0]-p[0])*ff;pos[k+4]=.009;pos[k+5]=p[1]+(q[1]-p[1])*ff;
+        for(let z=0;z<2;z++){col[k+z*3]=cr*br;col[k+z*3+1]=cg*br;col[k+z*3+2]=cb*br}k+=6}
+      const s=Math.min(i0,n-1),p=P[t[s]],q=P[t[(s+1)%n]];
+      this.M.makeTranslation(p[0]+(q[0]-p[0])*f,.028+.035*Math.sin(f*Math.PI),p[1]+(q[1]-p[1])*f);this.ants.setMatrixAt(a,this.M)}
+    this.ants.count=K;this.ants.instanceMatrix.needsUpdate=true;g.setDrawRange(0,k/3);g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true}
+}
+
+class GaStage extends Stage{
+  constructor(c){super(c,0x62d3ff);this.lMat=addMat();this.stMat=new T.LineBasicMaterial({color:0x3a3646,transparent:true,opacity:.5})}
+  setCities(P){super.setCities(P);const n=P.length;this.swap('ly',lineObj(LAYERS*n,this.lMat),true);
+    const g=new T.BufferGeometry(),a=new Float32Array(Math.max(1,n)*6);P.forEach((p,i)=>{a.set([p[0],0,p[1],p[0],TOP,p[1]],i*6)});g.setAttribute('position',new T.BufferAttribute(a,3));
+    this.swap('st',new T.LineSegments(g,this.stMat),true);this.gIter=-1}
+  /* population stacked by fitness: best on top, each layer is one real individual's tour */
+  layers(ga,show){const P=this.P,n=P.length,g=this.ly.geometry;this.st.visible=!!show;
+    if(!ga||ga.n!==n){g.setDrawRange(0,0);this.tubes.count=0;this.gIter=-1;return}
+    const key=ga.iter+(show?'s':'h');if(key===this.gIter)return;this.gIter=key;
+    if(!show){g.setDrawRange(0,0);this.setTubes(ga.bestT,.012,.0075);return}
+    const L=Math.min(LAYERS,ga.N),ord=[...ga.fit.keys()].sort((x,y)=>ga.fit[x]-ga.fit[y]).slice(0,L),dy=(TOP-.05)/(LAYERS-1),pos=g.attributes.position.array,col=g.attributes.color.array,{r:cr,g:cg,b:cb}=this.col;let k=0;
+    for(let l=1;l<L;l++){const t=ga.pop[ord[l]],y=TOP-l*dy,br=.05+.4*Math.pow(1-l/L,1.4);
+      for(let i=0;i<n;i++){const p=P[t[i]],q=P[t[(i+1)%n]];pos[k]=p[0];pos[k+1]=y;pos[k+2]=p[1];pos[k+3]=q[0];pos[k+4]=y;pos[k+5]=q[1];
+        for(let z=0;z<2;z++){col[k+z*3]=cr*br;col[k+z*3+1]=cg*br;col[k+z*3+2]=cb*br}k+=6}}
+    g.setDrawRange(0,k/3);g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true;this.setTubes(ga.pop[ord[0]],TOP,.0075)}
+}
+
+/* drag to orbit (shared camera), click to add a city */
+function bindOrbit(st,view,onClick){const el=st.canvas;let d=null;
+  const dn=e=>{d={x:e.clientX,y:e.clientY,yaw:view.yaw,pitch:view.pitch,m:false,id:e.pointerId}};
+  const mv=e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(!d.m&&Math.hypot(dx,dy)>5){d.m=true;view.drag=true;try{el.setPointerCapture(d.id)}catch(_){}}
+    if(d.m){view.yaw=d.yaw-dx*.009;view.pitch=Math.max(.2,Math.min(1.45,d.pitch+dy*.006))}};
+  const up=e=>{if(d&&!d.m)onClick(e);if(d&&d.m)view.hold=performance.now()+4000;d=null;view.drag=false};
+  const cc=()=>{d=null;view.drag=false};
+  const key=e=>{const k={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(!k)return;e.preventDefault();view.yaw+=k[0];view.pitch=Math.max(.2,Math.min(1.45,view.pitch+k[1]));view.hold=performance.now()+4000};
+  const L=[['pointerdown',dn],['pointermove',mv],['pointerup',up],['pointercancel',cc],['keydown',key]];L.forEach(([n,f])=>el.addEventListener(n,f));
+  return()=>L.forEach(([n,f])=>el.removeEventListener(n,f))}
+
+/* ---------- convergence chart ---------- */
+function Chart({a,b,opt}){
+  const ref=useRef(null);const[w,setW]=useState(600);
+  useEffect(()=>{const ro=new ResizeObserver(e=>setW(e[0].contentRect.width));ro.observe(ref.current);return()=>ro.disconnect()},[]);
+  const H=250,L=50,R=64,Tp=14,B=30,len=Math.max(a.length,b.length,2);
+  const val=v=>opt?100*(v-opt)/opt:v;
+  const all=[...a,...b].filter(isFinite).map(val);const ymax=all.length?Math.max(...all)*1.05||1:1,ymin=opt?0:(all.length?Math.min(...all)*.98:0);
+  const x=i=>L+(w-L-R)*i/(len-1),y=v=>Tp+(H-Tp-B)*(1-(v-ymin)/((ymax-ymin)||1));
+  const pts=h=>{if(!h.length)return'';const st=Math.max(1,Math.floor(h.length/400));let s='';for(let i=0;i<h.length;i+=st)s+=`${x(i).toFixed(1)},${y(val(h[i])).toFixed(1)} `;return s+`${x(h.length-1).toFixed(1)},${y(val(h[h.length-1])).toFixed(1)}`};
+  const area=h=>h.length?`M${x(0)},${y(ymin)} L${pts(h).trim().split(' ').join(' L')} L${x(h.length-1)},${y(ymin)} Z`:'';
+  const ticks=[0,.25,.5,.75,1].map(f=>ymin+(ymax-ymin)*f);
+  const ya=a.length?y(val(a[a.length-1])):0,yb=b.length?y(val(b[b.length-1])):0,sep=Math.abs(ya-yb)<15?(15-Math.abs(ya-yb))/2:0;
+  const end=(h,c)=>h.length?html`<g><circle cx=${x(h.length-1)} cy=${y(val(h[h.length-1]))} r="4" fill=${c}/><text x=${x(h.length-1)+8} y=${y(val(h[h.length-1]))+4+(h===a?(ya>=yb?sep:-sep):(yb>ya?sep:-sep))} style=${{fill:c}}>${opt?val(h[h.length-1]).toFixed(1)+'%':Math.round(h[h.length-1])}</text></g>`:null;
+  return html`<div ref=${ref}><svg width=${w} height=${H} role="img" aria-label="Convergence of best tour for ACO and GA">
+    <defs><linearGradient id="fa" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6b4a" stop-opacity=".22"/><stop offset="1" stop-color="#ff6b4a" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#62d3ff" stop-opacity=".18"/><stop offset="1" stop-color="#62d3ff" stop-opacity="0"/></linearGradient></defs>
+    ${ticks.map(t=>html`<g key=${t}><line x1=${L} x2=${w-R} y1=${y(t)} y2=${y(t)} stroke="#24212c"/><text x=${L-8} y=${y(t)+4} text-anchor="end">${opt?t.toFixed(0)+'%':Math.round(t)}</text></g>`)}
+    <text x=${L} y=${H-8}>iteration 1</text><text x=${w-R} y=${H-8} text-anchor="end">${len}</text>
+    <path d=${area(b)} fill="url(#fg)"/><path d=${area(a)} fill="url(#fa)"/>
+    <polyline points=${pts(b)} fill="none" stroke="#62d3ff" stroke-width="2"/>
+    <polyline points=${pts(a)} fill="none" stroke="#ff6b4a" stroke-width="2"/>
+    ${end(b,'#62d3ff')}${end(a,'#ff6b4a')}
+  </svg></div>`;
+}
+
+/* ---------- ACO choice lab: real roulette-wheel sampling ---------- */
+const AC=[{d:10,n:'A',x:300,y:52},{d:18,n:'B',x:338,y:168},{d:30,n:'C',x:206,y:236},{d:14,n:'D',x:70,y:178},{d:22,n:'E',x:92,y:58}],TAU0=[.2,1,.5,.05,.6],CX=200,CY=136;
+function AntLab(){
+  const[al,setAl]=useState(1),[be,setBe]=useState(2),[tau,setTau]=useState(TAU0),[cnt,setCnt]=useState([0,0,0,0,0]),[dep,setDep]=useState(false);
+  const w=AC.map((c,i)=>Math.pow(tau[i],al)*Math.pow(1/c.d,be)),S=w.reduce((x,y)=>x+y,0)||1,p=w.map(v=>v/S);
+  const tot=cnt.reduce((x,y)=>x+y,0);
+  const fly=useRef([]),gR=useRef(null),raf=useRef(0),rng=useRef(mkRng(11)),cur=useRef({});cur.current={p,dep};
+  const pick=()=>{let x=rng.current(),j=0;const q=cur.current.p;while(j<q.length-1&&x>q[j]){x-=q[j];j++}return j};
+  const frame=useCallback(()=>{const now=performance.now(),keep=[],arr=[];let out='';
+    for(const f of fly.current){const t=(now-f.t0)/f.dur;if(t<0){keep.push(f);continue}if(f.j<0)f.j=pick();if(t>=1){arr.push(f.j);continue}keep.push(f);
+      const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,c=AC[f.j],nx=-(c.y-CY),ny=c.x-CX,nl=Math.hypot(nx,ny)||1,o=f.jx*Math.sin(Math.PI*t);
+      out+=`<circle cx="${(CX+(c.x-CX)*e+nx/nl*o).toFixed(1)}" cy="${(CY+(c.y-CY)*e+ny/nl*o).toFixed(1)}" r="3.4" fill="#ffb7a3"/>`}
+    fly.current=keep;if(gR.current)gR.current.innerHTML=out;
+    if(arr.length){setCnt(c=>{const d=c.slice();arr.forEach(j=>d[j]++);return d});if(cur.current.dep)setTau(t=>{const d=t.slice();arr.forEach(j=>d[j]=Math.min(3,d[j]+.04));return d})}
+    raf.current=keep.length?requestAnimationFrame(frame):0},[]);
+  useEffect(()=>()=>cancelAnimationFrame(raf.current),[]);
+  const release=k=>{if(RM){const d=cnt.slice();for(let i=0;i<k;i++)d[pick()]++;setCnt(d);return}
+    const now=performance.now();for(let i=0;i<k;i++)fly.current.push({j:-1,t0:now+i*30,dur:650+rng.current()*350,jx:(rng.current()-.5)*16});if(!raf.current)raf.current=requestAnimationFrame(frame)};
+  const evap=()=>setTau(t=>t.map(v=>Math.max(.02,v*.7)));
+  const reset=()=>{fly.current=[];setTau(TAU0);setCnt([0,0,0,0,0])};
+  return html`<div class="card">
+    <h3>How one ant picks its next city</h3>
+    <p class="formula">p<sub>ij</sub> = τ<sub>ij</sub><sup>α</sup> · η<sub>ij</sub><sup>β</sup> ⁄ Σ τ<sup>α</sup>η<sup>β</sup>, with η = 1 / d</p>
+    <svg viewBox="-34 0 468 270" width="100%" style=${{maxHeight:'290px',display:'block'}}>
+      ${AC.map((c,i)=>html`<line key=${'l'+i} x1=${CX} y1=${CY} x2=${c.x} y2=${c.y} stroke="#ff6b4a" stroke-linecap="round" style=${{strokeWidth:1.5+p[i]*24,transition:'stroke-width .4s',opacity:.35+p[i]*.65}}/>`)}
+      <g ref=${gR}></g>
+      ${AC.map((c,i)=>html`<g key=${'c'+i} style=${{cursor:'pointer'}} onClick=${()=>setTau(t=>{const d=t.slice();d[i]=Math.min(3,d[i]+.3);return d})}>
+        <circle cx=${c.x} cy=${c.y} r="16" fill="transparent"/><circle cx=${c.x} cy=${c.y} r="9" fill="#f3f0ea"/>
+        <text x=${c.x+(c.x<CX?-14:14)} y=${c.y-2} text-anchor=${c.x<CX?'end':'start'} style=${{fill:'#f3f0ea',fontSize:'13px'}}>${c.n} ${(p[i]*100).toFixed(0)}%</text>
+        <text x=${c.x+(c.x<CX?-14:14)} y=${c.y+14} text-anchor=${c.x<CX?'end':'start'}>d=${c.d} τ=${tau[i].toFixed(2)}</text></g>`)}
+      <circle cx=${CX} cy=${CY} r="13" fill="#ff6b4a"/><text x=${CX} y=${CY+32} text-anchor="middle">current city</text>
+    </svg>
+    <div class="row lab-btns">
+      <button class="go" onClick=${()=>release(100)}>Release 100 ants</button>
+      <button onClick=${()=>release(1)}>1 ant</button>
+      <button onClick=${evap}>Evaporate 30%</button>
+      <button onClick=${reset}>Reset</button>
+    </div>
+    <label class="chip" style=${{marginTop:'10px'}}><input type="checkbox" checked=${dep} onChange=${e=>setDep(e.target.checked)}/>Ants lay pheromone when they arrive (+0.04 τ)</label>
+    <div class="obs" aria-label="Expected versus observed choices">
+      ${AC.map((c,i)=>html`<div class="ob" key=${i}><b>${c.n}</b><div class="tr"><i class="e" style=${{width:p[i]*100+'%'}}></i><i class="o" style=${{width:(tot?cnt[i]/tot*100:0)+'%'}}></i></div><span>${(p[i]*100).toFixed(0)}% · ${tot?(cnt[i]/tot*100).toFixed(0)+'%':'–'}</span></div>`)}
+      <p class="small">Wide pale bar: the probability from the formula. Thin bar: what the ${tot} released ants actually chose.</p>
+    </div>
+    <div class="sliders">
+      <div class="sl a"><label for="xa">α, trust in pheromone <b>${al.toFixed(1)}</b></label><input id="xa" type="range" min="0" max="4" step=".1" value=${al} onInput=${e=>setAl(+e.target.value)}/></div>
+      <div class="sl a"><label for="xb">β, greed for short edges <b>${be.toFixed(1)}</b></label><input id="xb" type="range" min="0" max="6" step=".1" value=${be} onInput=${e=>setBe(+e.target.value)}/></div>
+    </div>
+    <p class="hint">Click a city to drop pheromone on its edge. Turn on pheromone laying and release a few batches: the popular edge gets more popular, which is the positive feedback a colony runs on. Evaporation is what lets it forget.</p>
+  </div>`;
+}
+
+/* ---------- GA crossover lab: real OX + inversion on random parents ---------- */
+function OXLab(){
+  const[seed,setSeed]=useState(4);const ref=useRef(null);const seen=useRef(false);
+  const X=useMemo(()=>{const r=mkRng(seed*7919+13),n=8,pts=Array.from({length:n},()=>[10+r()*80,10+r()*80]);
+    const sh=()=>{const t=[...Array(n).keys()];for(let j=n-1;j>0;j--){const q=Math.floor(r()*(j+1));[t[j],t[q]]=[t[q],t[j]]}return t};
+    const p1=sh(),p2=sh(),a=Math.floor(r()*5),b=Math.min(n,a+2+Math.floor(r()*3));
+    const c=Array(n),used=new Set(p1.slice(a,b));for(let i=a;i<b;i++)c[i]=p1[i];const fill=[];let pos=b%n;
+    for(let k=0;k<n;k++){const g=p2[(b+k)%n];if(!used.has(g)){c[pos]=g;fill.push(pos);pos=(pos+1)%n}}
+    const i=Math.floor(r()*(n-2)),j=i+2+Math.floor(r()*(n-2-i)),m=c.slice();for(let x=i,y=j;x<y;x++,y--)[m[x],m[y]]=[m[y],m[x]];
+    const L=t=>{let s=0;for(let k=0;k<n;k++){const p=pts[t[k]],q=pts[t[(k+1)%n]];s+=Math.hypot(p[0]-q[0],p[1]-q[1])}return s};
+    return{n,pts,p1,p2,a,b,c,fill,i,j,m,L:{p1:L(p1),p2:L(p2),c:L(c),m:L(m)}}},[seed]);
+  const play=useCallback(()=>{const el=ref.current;if(!el)return;const q=s=>el.querySelector(s),{n,a,b,fill,p2,c,i,j}=X;
+    const kids=[...Array(n)].map((_,k)=>q(`[data-c="${k}"]`)),muts=[...Array(n)].map((_,k)=>q(`[data-m="${k}"]`)),paths=el.querySelectorAll('.late');
+    if(RM){[...kids,...muts,...paths].forEach(e=>{e.style.opacity=1});return}
+    anime.remove([...kids,...muts,...paths]);anime.set([...kids,...muts],{translateX:0,translateY:0,rotateY:0,opacity:0});anime.set(paths,{opacity:0});
+    const off=(e,s)=>{const A=e.getBoundingClientRect(),B=s.getBoundingClientRect();return[B.left-A.left,B.top-A.top]};
+    const fly=(e,s)=>{const[dx,dy]=off(e,s);return{targets:e,translateX:[dx,0],translateY:[dy,0],opacity:[0,1],duration:620}};
+    const tl=anime.timeline({easing:'easeOutCubic'});
+    for(let k=a;k<b;k++)tl.add(fly(kids[k],q(`[data-p1="${k}"]`)),k===a?0:'-=480');
+    fill.forEach((pos,z)=>tl.add(fly(kids[pos],q(`[data-p2="${p2.indexOf(c[pos])}"]`)),z===0?'+=150':'-=480'));
+    tl.add({targets:paths[0],opacity:[0,1],duration:400});
+    for(let k=0;k<n;k++){const src=k>=i&&k<=j?i+j-k:k;tl.add({...fly(muts[k],kids[src]),...(k>=i&&k<=j?{rotateY:[180,0]}:{})},k===0?'+=200':'-=560')}
+    tl.add({targets:paths[1],opacity:[0,1],duration:400})},[X]);
+  useEffect(()=>{if(seen.current){play();return}const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){seen.current=true;play();io.disconnect()}},{threshold:.35});io.observe(ref.current);return()=>io.disconnect()},[X]);
+  const{n,a,b,p1,p2,c,i,j,m,pts,L}=X,sl=new Set(p1.slice(a,b));
+  const row=(arr,attr,cls)=>html`<div class="genes">${arr.map((g,k)=>html`<div key=${k} ...${{['data-'+attr]:k}} class=${'gn '+cls(k,g)} style=${attr==='c'||attr==='m'?{opacity:0}:null}>${g+1}</div>`)}</div>`;
+  const mp=(t,col,lab,len,late)=>html`<div class="map"><svg viewBox="0 0 100 100" width="100%" class=${late?'late':''} style=${late?{opacity:0}:null}>
+      <polygon points=${t.map(k=>pts[k].join(',')).join(' ')} fill="none" stroke=${col} stroke-width="2.2" stroke-linejoin="round"/>
+      ${pts.map((p,k)=>html`<g key=${k}><circle cx=${p[0]} cy=${p[1]} r="3.2" fill="#f3f0ea"/><text x=${p[0]+4} y=${p[1]-4} style=${{fontSize:'9px'}}>${k+1}</text></g>`)}</svg>${lab}<b>${len.toFixed(0)}</b></div>`;
+  return html`<div class="card" ref=${ref}>
+    <h3>How two parent tours make a child</h3>
+    <p class="formula">Order crossover keeps a slice of parent 1, then fills the gaps in parent 2's order. Inversion mutation reverses a segment.</p>
+    <p class="small">Parent 1, slice ${a+1}–${b} kept</p>${row(p1,'p1',k=>k>=a&&k<b?'p1':'dimc')}
+    <p class="small">Parent 2, read from position ${b%n+1} onward, skipping cities already in the slice</p>${row(p2,'p2',(k,g)=>sl.has(g)?'dimc':'p2')}
+    <p class="small">Child</p>${row(c,'c',k=>k>=a&&k<b?'p1':'p2')}
+    <p class="small">After inversion of positions ${i+1}–${j+1}</p>${row(m,'m',k=>(k>=a&&k<b?'p1':'p2')+(k>=i&&k<=j?' mu':''))}
+    <div class="maps">${mp(p1,'#62d3ff','Parent 1',L.p1)}${mp(p2,'#b493ff','Parent 2',L.p2)}${mp(c,'#f3f0ea','Child',L.c,true)}${mp(m,'#f5e663','Mutant',L.m,true)}</div>
+    <div class="row" style=${{marginTop:'14px'}}><button class="go" onClick=${()=>setSeed(s=>s+1)}>New parents</button><button onClick=${play}>Replay</button></div>
+    <p class="hint">Every child is a valid tour, so no repair is needed. The numbers under each map are tour lengths. Crossover alone often makes a worse child; selection keeps the good ones, which is why the GA needs many generations.</p>
+  </div>`;
+}
+
+/* ---------- benchmark results ---------- */
+function parseCSV(t){const L=t.trim().split(/\r?\n/);const h=L[0].split(',');return L.slice(1).map(l=>{const v=l.split(',');const o={};h.forEach((k,i)=>o[k.trim()]=v[i]);return o})}
+function Results(){
+  const[rows,setRows]=useState(REF.rows);const[src,setSrc]=useState(REF.label);const[txt,setTxt]=useState('');const[err,setErr]=useState('');
+  const ref=useRef(null);
+  const inst=[...new Set(rows.map(r=>r.instance))];
+  const get=(i,a)=>rows.find(r=>r.instance===i&&r.algorithm===a)||{};
+  const mx=Math.max(...rows.map(r=>+r.mean_gap_percent),.1);
+  useEffect(()=>{const el=ref.current;if(!el)return;const bs=el.querySelectorAll('.bars i');
+    const go=()=>bs.forEach((b,k)=>{b.style.transition=RM?'none':`width .9s cubic-bezier(.16,1,.3,1) ${k*70}ms`;requestAnimationFrame(()=>b.style.width=b.dataset.w)});
+    const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){go();io.disconnect()}});io.observe(el);return()=>io.disconnect()},[rows]);
+  const wins=inst.filter(i=>+get(i,'ACO').mean<+get(i,'GA').mean).length;
+  const avg=a=>(rows.filter(r=>r.algorithm===a).reduce((s,r)=>s+ +r.mean_gap_percent,0)/Math.max(1,inst.length)).toFixed(2);
+  const load=()=>{try{const r=parseCSV(txt);if(!r.length||!('mean_gap_percent' in r[0]))throw 0;setRows(r);setSrc('your pasted all_summary.csv');setErr('')}catch(e){setErr('That does not look like all_summary.csv from aco_vs_ga.py.')}};
+  const bw=v=>'calc('+Math.max(.5,v/mx*100)+'% - '+(v/mx*70).toFixed(1)+'px)';
+  return html`<div ref=${ref}>
+    <div class="kpis">
+      <div class="card kpi"><strong class="a">${wins} of ${inst.length}</strong>instances where ACO had the lower mean tour length</div>
+      <div class="card kpi"><strong class="a">${avg('ACO')}%</strong>ACO mean gap to the optimum, averaged over instances</div>
+      <div class="card kpi"><strong class="g">${avg('GA')}%</strong>GA mean gap to the optimum, averaged over instances</div>
+    </div>
+    <div class="card res">
+      <div class="row" style=${{justifyContent:'space-between'}}><h3>Mean gap to the known optimum, 30 runs each</h3><div class="legend"><span class="a">ACO</span><span class="g">GA</span></div></div>
+      ${inst.map(i=>{const A=get(i,'ACO'),G=get(i,'GA');return html`<div class="rr" key=${i}><b>${i}</b><div class="bars">
+        <div class="bl"><i data-w=${bw(+A.mean_gap_percent)} style=${{background:'linear-gradient(90deg,#c9462b,#ff6b4a)'}}></i><span class="a">${(+A.mean_gap_percent).toFixed(2)}%</span></div>
+        <div class="bl"><i data-w=${bw(+G.mean_gap_percent)} style=${{background:'linear-gradient(90deg,#2a8fbf,#62d3ff)'}}></i><span class="g">${(+G.mean_gap_percent).toFixed(2)}%</span></div></div></div>`})}
+      <p class="small">Source: ${src}. Each run had 50,000 tour evaluations for each algorithm.</p>
+    </div>
+    <div class="card" style=${{marginTop:'14px'}}><div class="scroll"><table>
+      <thead><tr><th>Instance</th><th>Alg.</th><th>Optimum</th><th>Best</th><th>Mean</th><th>Std</th><th>Hit opt.</th><th>Conv. iter</th><th>Time/run (s)</th></tr></thead>
+      <tbody>${rows.map((r,k)=>html`<tr key=${k}><td>${r.instance}</td><td class=${r.algorithm==='ACO'?'a':'g'}>${r.algorithm}</td><td>${r.optimum}</td><td>${r.best}</td><td>${r.mean}</td><td>${r.std}</td><td>${r.runs_hitting_optimum}/${r.runs}</td><td>${r.mean_convergence_iteration}</td><td>${r.mean_wall_time_s}</td></tr>`)}</tbody>
+    </table></div>
+    <details><summary>Paste your own all_summary.csv</summary>
+      <textarea id="csvin" value=${txt} onInput=${e=>setTxt(e.target.value)} placeholder="instance,cities,optimum,algorithm,..."></textarea>
+      <div class="row" style=${{marginTop:'8px'}}><button id="csvload" onClick=${load}>Show my results</button><span class="small">${err}</span></div>
+    </details></div>
+  </div>`;
+}
+
+/* ---------- the race ---------- */
+const PRESETS=Object.keys(TSP);
+const SPEEDS=[[.5,'½'],[2,'2'],[10,'10'],[50,'50'],[200,'200'],['max','Max']];
+function rand(n,seed){const r=mkRng(seed);return Array.from({length:n},()=>[Math.round(80+r()*840),Math.round(80+r()*840)])}
+function Race(){
+  const[inst,setInst]=useState('eil51');
+  const[custom,setCustom]=useState(()=>rand(30,7));
+  const[P,setP]=useState({pop:50,iters:1000,alpha:1,beta:2.0,rho:0.02,pc:.9,pm:1,k:5,el:1,seed:2026});
+  const[speed,setSpeed]=useState(10),[run,setRun]=useState(false),[,setTick]=useState(0),[tab,setTab]=useState('race');
+  const[show,setShow]=useState({ph:true,ants:true,stack:true}),[noGL,setNoGL]=useState(false);
+  const coords=inst==='custom'?custom:TSP[inst].coords;const opt=inst==='custom'?null:TSP[inst].optimum;
+  const norm=useMemo(()=>mkNorm(coords,inst==='custom'),[coords,inst]);
+  const S=useRef({}),ca=useRef(null),cg=useRef(null),arena=useRef(null),stg=useRef({}),drop=useRef([]),added=useRef(false),cfg=useRef({});
+  const view=useRef({yaw:.7,pitch:.78,dist:5.2,hold:0,drag:false});
+  cfg.current={run,speed,iters:P.iters,show,inst,norm,setRun};
+  const reset=useCallback(()=>{const n=coords.length;if(n<4){S.current={};setTick(t=>t+1);return}
+    const D=distM(coords),a=new ACO(D,n,P,P.seed);a.step();S.current={a,g:new GA(D,n,P,P.seed),done:false,snap:a.tours,snapIter:a.iter,u:0};setTick(t=>t+1)},[coords,P]);
+  cfg.current.click=(st,e)=>{if(cfg.current.inst!=='custom')return;const w=st.pick(e);if(!w||Math.hypot(w[0],w[1])>R0)return;
+    const d=cfg.current.norm.inv(w[0],w[1]).map(v=>Math.max(0,Math.min(1000,v)));added.current=true;setRun(false);setCustom(c=>[...c,d])};
+
+  useEffect(()=>{let A,G;try{A=new AcoStage(ca.current);G=new GaStage(cg.current)}catch(e){setNoGL(true);return}
+    stg.current={A,G,norm:null};const v=view.current;
+    const unb=[A,G].map(st=>bindOrbit(st,v,e=>cfg.current.click(st,e)));
+    let vis=true;const io=new IntersectionObserver(es=>{vis=es[0].isIntersecting});io.observe(arena.current);
+    let raf,last=performance.now(),acc=0,lastUi=0;
+    const loop=ts=>{raf=requestAnimationFrame(loop);const c=cfg.current,s=S.current,dt=Math.min(.1,Math.max(0,(ts-last)/1000));last=ts;
+      if(c.run&&s.a&&!s.done){const t0=performance.now(),step=()=>{if(s.a.iter>=c.iters){s.done=true;c.setRun(false);return false}s.a.step();s.g.step();return true};
+        if(c.speed==='max'){while(performance.now()-t0<12&&step());}
+        else{acc+=dt*c.speed;while(acc>=1){acc-=1;if(!step())break;if(performance.now()-t0>14){acc=0;break}}}}
+      else acc=Math.min(acc,1);
+      if(s.a){const slow=c.speed!=='max'&&c.speed<=2,dur=slow?1/c.speed:Math.max(1.3,s.a.n*.032);
+        s.u=RM?1:s.u+dt/dur;
+        if(s.a.iter!==s.snapIter&&(slow||!c.run||s.u>=1)){s.snap=s.a.tours;s.snapIter=s.a.iter;s.u=RM?1:0}
+        else if(slow&&c.run)s.u=Math.min(s.u,1);else if(s.u>=1&&!RM)s.u=0}
+      if(!vis)return;
+      if(stg.current.norm!==c.norm){A.setCities(c.norm.P);G.setCities(c.norm.P);stg.current.norm=c.norm}
+      if(!RM&&!v.drag&&ts>v.hold)v.yaw+=dt*.06;
+      A.placeCities(drop.current);G.placeCities(drop.current);
+      A.pher(s.a,c.show.ph);A.walk(s.snap,s.u,c.show.ants);A.setTubes(s.a&&s.a.bestT,.012,.0075);
+      G.layers(s.g,c.show.stack);
+      A.render(v);G.render(v);
+      if(ts-lastUi>160){lastUi=ts;setTick(t=>t+1)}};
+    raf=requestAnimationFrame(loop);
+    return()=>{cancelAnimationFrame(raf);io.disconnect();unb.forEach(f=>f());A.dispose();G.dispose()}},[]);
+
+  useEffect(()=>{reset();
+    const n=coords.length,one=added.current;added.current=false;
+    if(RM){drop.current=coords.map(()=>0);return}
+    const arr=coords.map((_,i)=>({v:one&&i<n-1?0:1}));drop.current=arr.map(x=>x.v);
+    const anim=anime({targets:one?arr.slice(-1):arr,v:0,delay:one?0:anime.stagger(9),duration:900,easing:'easeOutBounce',update:()=>{drop.current=arr.map(x=>x.v)}});
+    return()=>anim.pause()},[inst,custom]);
+  useEffect(()=>{reset()},[P.pop,P.alpha,P.beta,P.rho,P.pc,P.pm,P.k,P.el,P.seed]);
+
+  const s=S.current,a=s.a,g=s.g;
+  const lead=a&&g&&a.iter>5?(a.best<g.best?'a':g.best<a.best?'g':null):null;
+  const set=(k,v)=>{setRun(false);setP(p=>({...p,[k]:v}))};
+  const gap=v=>opt&&isFinite(v)?(100*(v-opt)/opt).toFixed(2)+'%':'–';
+  const sl=(k,lab,min,max,st,cl,fmt=v=>v)=>html`<div class=${'sl '+cl}><label for=${'p_'+k}>${lab} <b>${fmt(P[k])}</b></label><input id=${'p_'+k} type="range" min=${min} max=${max} step=${st} value=${P[k]} onInput=${e=>set(k,+e.target.value)}/></div>`;
+  const pct=a?Math.min(100,100*a.iter/P.iters):0;
+  const agree=g?Math.round(g.agreement()*100):0;
+  const cap={a:a?`${show.ants?`${Math.min(KANTS,a.m)} of ${a.m} ants from iteration ${s.snapIter}`:'ants hidden'}${show.ph?' · arcs = pheromone τ':''}`:inst==='custom'?'add at least 4 cities':'',
+    g:g?`${show.stack?`top ${Math.min(LAYERS,g.N)} of ${g.N} tours, best on top`:'best tour'} · ${agree}% of edges shared with best`:''};
+  const T_=(id,l,cl)=>html`<button role="tab" class=${cl} aria-selected=${tab===id} onClick=${()=>setTab(id)}>${l}</button>`;
+  const chip=(k,l)=>html`<label class="chip"><input type="checkbox" checked=${show[k]} onChange=${e=>setShow(o=>({...o,[k]:e.target.checked}))}/>${l}</label>`;
+  return html`<div>
+    <div class="arena" ref=${arena}>
+      ${[['a','Ant colony',a,ca,'ap'],['g','Genetic algorithm',g,cg,'gp']].map(([k,name,st,r,pc])=>html`<div class=${'pane '+pc+(inst==='custom'?' custom':'')} key=${k}>
+        <canvas ref=${r} tabIndex="0" aria-label=${name+' 3D view. Drag or use arrow keys to orbit.'+(inst==='custom'?' Click to add a city.':'')}></canvas>
+        ${noGL&&k==='a'?html`<p class="nogl" style=${{position:'absolute',inset:'60px 0 auto'}}>This browser has WebGL turned off, so the 3D view cannot draw. The race still runs and the chart still updates.</p>`:''}
+        <span class=${'tag '+k}><i></i>${name}</span><span class="cap">${cap[k]}<em>${inst==='custom'?'click the disc to add a city · drag to orbit':'drag to orbit · arrow keys work too'}</em></span><span class=${'win'+(lead===k?' on':'')}>Leading</span>
+        <div class="stat"><span>Best length<strong>${st&&isFinite(st.best)?st.best:'–'}</strong></span><span>Gap to optimum<strong>${st?gap(st.best):'–'}</strong></span><span>Evaluations<strong>${st?st.evals.toLocaleString():'–'}</strong></span></div>
+      </div>`)}
+    </div>
+    <div class="deck">
+      <div class="card">
+        <div class="row ctl">
+          <button class="go" id="play" disabled=${!a} onClick=${()=>{if(s.done)reset();setRun(r=>!r)}}>${run?'Pause':s.done?'Run again':'Start the race'}</button>
+          <button id="step" onClick=${()=>{if(a&&!s.done){setRun(false);a.step();g.step();setTick(t=>t+1)}}}>Step</button>
+          <button id="reset" onClick=${()=>{setRun(false);reset()}}>Reset</button>
+        </div>
+        <div class="bar"><i style=${{width:pct+'%'}}></i></div>
+        <p class="hint" style=${{marginTop:'8px'}}>Iteration ${a?a.iter:0} of ${P.iters}. Both sides spend ${P.pop} tour evaluations per iteration, so the race is fair at every moment.</p>
+        <div class="tabs" role="tablist">${T_('race','Race')}${T_('aco','Ants (ACO)','ta')}${T_('ga','Genes (GA)','tg')}</div>
+        ${tab==='race'?html`<div>
+          <span class="lbl">Iterations per second</span>
+          <div class="seg">${SPEEDS.map(([v,l])=>html`<button key=${l} aria-pressed=${speed===v} onClick=${()=>setSpeed(v)}>${l}</button>`)}</div>
+          <p class="hint">At ½ and 2 per second you see every iteration: the ants walk the tours they are building, then the pheromone arcs update.</p>
+          <span class="lbl">Map</span>
+          <div class="row"><select id="inst" value=${inst} onChange=${e=>{setRun(false);setInst(e.target.value)}} aria-label="Problem instance">
+            ${PRESETS.map(p=>html`<option key=${p} value=${p}>${p} (${TSP[p].coords.length} cities)</option>`)}<option value="custom">Draw your own</option></select>
+            ${inst==='custom'?html`<button onClick=${()=>{setRun(false);setCustom([])}}>Clear</button><button onClick=${()=>{setRun(false);setCustom(rand(30,Date.now()%1e6))}}>Scatter 30</button>`:''}</div>
+          ${inst==='custom'?html`<p class="hint">Click either disc to drop a city. ${coords.length} cities so far.</p>`:''}
+          <span class="lbl">Show</span>
+          <div class="chips">${chip('ph','Pheromone arcs')}${chip('ants','Walking ants')}${chip('stack','GA population stack')}</div>
+          <div class="sliders">${sl('iters','Iteration budget',100,2000,100,'')}${sl('pop','Population (ants = individuals)',10,100,2,'')}${sl('seed','Random seed',1,9999,1,'')}</div>
+        </div>`:tab==='aco'?html`<div class="sliders">
+          ${sl('alpha','α, pheromone weight',0,4,.1,'a',v=>v.toFixed(1))}
+          ${sl('beta','β, distance weight',0,6,.1,'a',v=>v.toFixed(1))}
+          ${sl('rho','ρ, evaporation',.005,.5,.005,'a',v=>v.toFixed(3))}
+          <p class="hint" style=${{gridColumn:'1/-1'}}>Higher ρ forgets faster and explores less. Watch the arcs: with ρ near 0.5 they collapse onto one tour within a few iterations.</p>
+        </div>`:html`<div class="sliders">
+          ${sl('pc','Crossover probability',0,1,.05,'g',v=>v.toFixed(2))}
+          ${sl('pm','Mutation, inversions per child',0,5,.25,'g',v=>v.toFixed(2))}
+          ${sl('k','Tournament size',2,8,1,'g')}
+          ${sl('el','Elites kept',0,10,1,'g')}
+          <p class="hint" style=${{gridColumn:'1/-1'}}>A bigger tournament pushes harder toward the best tours. Watch the stack line up into a single wall as the population loses diversity.</p>
+        </div>`}
+      </div>
+      <div class="card">
+        <div class="row" style=${{justifyContent:'space-between'}}><h3>${opt?'Gap to optimum':'Best tour length'} per iteration</h3><div class="legend"><span class="a">ACO</span><span class="g">GA</span></div></div>
+        <${Chart} a=${a?a.hist:[]} b=${g?g.hist:[]} opt=${opt}/>
+        <p class="hint">${opt?`Known optimum for ${inst}: ${opt}. `:''}On the ant disc, each arc is one edge; its height and glow are its pheromone level relative to the strongest edge, and the flat coral line is the best tour so far. On the gene disc, each floating layer is one individual of the current population, ranked by length.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- cinematic 3D explainer (real ACO / GA on a 14-city map) ---------- */
+const CIN_LIBS=['shaders/CopyShader.js','shaders/LuminosityHighPassShader.js','postprocessing/EffectComposer.js','postprocessing/ShaderPass.js','postprocessing/RenderPass.js','postprocessing/UnrealBloomPass.js'];
+let cinLibs=null;
+function loadCinLibs(){if(cinLibs)return cinLibs;
+  cinLibs=CIN_LIBS.reduce((p,f)=>p.then(()=>new Promise(res=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/'+f;s.onload=res;s.onerror=res;document.head.appendChild(s)})),Promise.resolve());return cinLibs}
+const eio=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,eo=k=>1-Math.pow(1-k,3),lin=k=>k,eob=k=>{const c=1.70158;return k<=0?0:1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
+const HEX_A=0xff6b4a,HEX_G=0x62d3ff,CA=new T.Color(HEX_A),CG=new T.Color(HEX_G);
+function cinCities(){const r=mkRng(20261212),pts=[];let g=0;while(pts.length<14&&g++<5000){const p=[r()*12-6,r()*9-4.5];if(pts.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>1.75))pts.push(p)}return pts}
+
+class Cinema{
+  constructor(el,mode,cb){
+    Object.assign(this,{el,mode,cb,t:0,rate:1,paused:false,dead:false,tw:[],upd:new Set(),labels:new Map(),rng:mkRng(42),ci:0});
+    const q=s=>el.querySelector(s);this.$={k:q('.cin-k'),t:q('.cin-t'),cap:q('.cin-cap'),hud:q('.cin-hud'),lab:q('.cin-labels'),prog:q('.cin-prog'),end:q('.cin-end'),pause:q('[data-a=pause]')};
+    const cv=this.cv=q('canvas');
+    const r=this.r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
+    const sc=this.sc=new T.Scene();sc.background=new T.Color(0x04050a);sc.fog=new T.FogExp2(0x04050a,.032);
+    this.cam=new T.PerspectiveCamera(42,1,.05,200);this.cp=new T.Vector3(0,26,30);this.ct=new T.Vector3();
+    const accent=mode==='aco'?HEX_A:HEX_G;
+    sc.add(new T.AmbientLight(0x3a4560,.55));const key=new T.DirectionalLight(0xc8d8ff,.85);key.position.set(-6,12,8);sc.add(key);
+    const rim=new T.PointLight(accent,1.1,30);rim.position.set(0,6,-9);sc.add(rim);
+    const ground=new T.Mesh(new T.CircleGeometry(60,96),new T.MeshStandardMaterial({color:0x07090e,roughness:.85,metalness:.3}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;sc.add(ground);
+    const grid=new T.GridHelper(90,180,0x1c2a3d,0x0f1620);grid.material.transparent=true;grid.material.opacity=.6;sc.add(grid);
+    this.scan=new T.Mesh(new T.RingGeometry(.985,1,160),new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.5,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));this.scan.rotation.x=-Math.PI/2;this.scan.position.y=.01;sc.add(this.scan);
+    const N=1100,dp=new Float32Array(N*3),rr=mkRng(5);for(let i=0;i<N;i++){dp[i*3]=(rr()-.5)*46;dp[i*3+1]=rr()*14;dp[i*3+2]=(rr()-.5)*46}
+    const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(dp,3));
+    this.dust=new T.Points(dg,new T.PointsMaterial({color:0x8fa6c8,size:.045,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending}));sc.add(this.dust);
+    if(T.EffectComposer&&T.UnrealBloomPass&&T.RenderPass){try{this.comp=new T.EffectComposer(r);this.comp.setPixelRatio(r.getPixelRatio());this.comp.addPass(new T.RenderPass(sc,this.cam));this.comp.addPass(new T.UnrealBloomPass(new T.Vector2(512,512),.55,.5,.3))}catch(e){this.comp=null}}
+    this.W=cinCities();this.n=this.W.length;this.D=distM(this.W.map(p=>[Math.round(p[0]*100),Math.round(p[1]*100)]));
+    this.V=this.W.map(p=>new T.Vector3(p[0],0,p[1]));
+    this.cubeGeo=new T.BoxGeometry(.38,.38,.38);this.texC=new Map();
+    this.on=e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+      if(k==='pause'){this.paused=!this.paused;a.textContent=this.paused?'Play':'Pause'}
+      else if(k==='next'){this.paused=false;this.$.pause.textContent='Pause';this.rate=30}};
+    el.addEventListener('click',this.on);
+    this.resize();this.last=performance.now();this.loop=this.loop.bind(this);this.raf=requestAnimationFrame(this.loop);
+    this.play();
+  }
+  /* ---- engine ---- */
+  resize(){const w=this.cv.clientWidth||innerWidth,h=this.cv.clientHeight||innerHeight;if(w===this.w&&h===this.h)return;this.w=w;this.h=h;this.r.setSize(w,h,false);this.comp&&this.comp.setSize(w,h);this.cam.aspect=w/h;this.cam.updateProjectionMatrix()}
+  loop(now){if(this.dead)return;this.raf=requestAnimationFrame(this.loop);const dt=Math.min(.05,Math.max(0,(now-this.last)/1000));this.last=now;
+    const d=this.paused?0:dt*this.rate;this.t+=d;this.resize();
+    for(const w of this.tw.slice()){const k=Math.min(1,(this.t-w.t0)/w.dur);w.fn(w.e(k),d);if(k>=1){const i=this.tw.indexOf(w);if(i>=0)this.tw.splice(i,1);w.res()}}
+    for(const f of this.upd)f(d,this.t);
+    const s=(this.t*3.2)%26;this.scan.scale.setScalar(.01+s);this.scan.material.opacity=.45*(1-s/26);
+    this.dust.rotation.y+=d*.012;
+    const j=RM?0:.07;this.cam.position.set(this.cp.x+Math.sin(this.t*.7)*j,this.cp.y+Math.sin(this.t*.9)*j*.6,this.cp.z+Math.cos(this.t*.5)*j);this.cam.lookAt(this.ct);
+    const v=new T.Vector3();for(const L of this.labels.values()){v.copy(L.pos).project(this.cam);if(v.z>1||v.z<-1){L.e.style.opacity=0;continue}L.e.style.opacity=L.op==null?1:L.op;L.e.style.transform=`translate(${((v.x*.5+.5)*this.w).toFixed(1)}px,${((-v.y*.5+.5)*this.h).toFixed(1)}px) translate(-50%,-50%)`}
+    this.comp?this.comp.render():this.r.render(this.sc,this.cam)}
+  tween(sec,fn,e=eio,tag){return new Promise(res=>this.tw.push({t0:this.t,dur:Math.max(1e-4,sec),fn,e,res,tag}))}
+  wait(s){return this.tween(s,()=>{},lin)}
+  stopCam(){for(const w of this.tw.filter(w=>w.tag==='cam')){this.tw.splice(this.tw.indexOf(w),1);w.res()}}
+  fitDist(hw,hh){const f=Math.tan(this.cam.fov*Math.PI/360);return Math.max(hh/f,hw/(f*(this.cam.aspect||1.6)))}
+  shot(target,dir,hw,hh,sec){this.stopCam();const to=target.clone().add(dir.clone().normalize().multiplyScalar(this.fitDist(hw,hh))),fp=this.cp.clone(),ft=this.ct.clone();
+    return this.tween(sec,k=>{this.cp.lerpVectors(fp,to,k);this.ct.lerpVectors(ft,target,k)},eio,'cam')}
+  orbit(target,hw,hh,el,sec,turn){this.stopCam();const a0=Math.atan2(this.cp.x-target.x,this.cp.z-target.z),fp=this.cp.clone(),ft=this.ct.clone();
+    return this.tween(sec,(k,d)=>{const dist=this.fitDist(hw,hh),a=a0+turn*k,p=new T.Vector3(Math.sin(a)*Math.cos(el),Math.sin(el),Math.cos(a)*Math.cos(el)).multiplyScalar(dist).add(target),b=Math.min(1,k*6);
+      this.cp.lerpVectors(fp,p,eio(b));this.ct.lerpVectors(ft,target,eio(b))},lin,'cam')}
+  label(id,html,pos,cls=''){let L=this.labels.get(id);if(!L){const e=document.createElement('div');this.$.lab.appendChild(e);L={e};this.labels.set(id,L)}L.e.className='cl '+cls;L.e.innerHTML=html;L.pos=pos.clone();return L}
+  unlabel(p=''){for(const[k,L]of[...this.labels])if(k.startsWith(p)){L.e.remove();this.labels.delete(k)}}
+  say(text){const c=this.$.cap;c.style.opacity=0;clearTimeout(this.sayT);this.sayT=setTimeout(()=>{c.textContent=text;c.style.opacity=1},RM?0:260)}
+  hud(rows){this.$.hud.innerHTML=rows.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}
+  chap(i,title,text,fn){this.ci=i;this.rate=1;const nm=this.mode==='aco'?'Ant colony':'Genetic algorithm';
+    this.$.k.textContent=`${nm} · chapter ${i+1} of 5`;this.$.t.textContent=title;this.say(text);
+    [...this.$.prog.children].forEach((b,k)=>b.className=k<i?'done':k===i?'cur':'');return fn()}
+  rm(...o){o.forEach(x=>{if(x){this.sc.remove(x);x.traverse&&x.traverse(m=>{m.geometry&&m.geometry!==this.cubeGeo&&m.geometry.dispose()})}})}
+  fade(objs,to,sec){const ms=[];objs.forEach(o=>o&&o.traverse(m=>{if(m.material){m.material.transparent=true;ms.push([m.material,m.material.opacity])}}));return this.tween(sec,k=>ms.forEach(([m,a])=>m.opacity=a+(to-a)*k))}
+  async play(){try{await(this.mode==='aco'?this.runACO():this.runGA());if(!this.dead){[...this.$.prog.children].forEach(b=>b.className='done');this.$.end.classList.add('on')}}catch(e){if(!this.dead)console.error(e)}}
+  dispose(){this.dead=true;cancelAnimationFrame(this.raf);clearTimeout(this.sayT);this.el.removeEventListener('click',this.on);this.unlabel();this.r.dispose();this.texC.forEach(t=>t.dispose())}
+
+  /* ---- shared scene pieces ---- */
+  buildCities(hex){const ring=new T.TorusGeometry(.3,.022,8,48),col=new T.CylinderGeometry(.03,.03,1,8),orb=new T.SphereGeometry(.12,20,14);
+    this.cityG=this.V.map(v=>{const g=new T.Group();g.position.copy(v);
+      const r=new T.Mesh(ring,new T.MeshBasicMaterial({color:new T.Color(hex).multiplyScalar(1.4)}));r.rotation.x=Math.PI/2;r.position.y=.02;
+      const c=new T.Mesh(col,new T.MeshStandardMaterial({color:0x8a90a0,emissive:0x262a36,metalness:.85,roughness:.25}));c.scale.y=.68;c.position.y=.34;
+      const o=new T.Mesh(orb,new T.MeshBasicMaterial({color:new T.Color(1.25,1.2,1.15)}));o.position.y=.74;
+      g.add(r,c,o);g.scale.setScalar(.001);this.sc.add(g);return g})}
+  raiseCities(sec=2.4){return this.tween(sec,k=>this.cityG.forEach((g,i)=>{g.scale.setScalar(.001+eob(Math.max(0,Math.min(1,k*1.9-i/this.n*.9))))}),lin)}
+  top(i,y=.74){return this.V[i].clone().setY(y)}
+  centroid(t){const c=new T.Vector3();t.forEach(i=>c.add(this.V[i]));return c.divideScalar(t.length)}
+  tourTube(t,color,r=.05,y=.07){const path=new T.CurvePath();for(let i=0;i<t.length;i++)path.add(new T.LineCurve3(this.V[t[i]].clone().setY(y),this.V[t[(i+1)%t.length]].clone().setY(y)));
+    const m=new T.Mesh(new T.TubeGeometry(path,t.length*4,r,8,false),new T.MeshBasicMaterial({color,transparent:true}));this.sc.add(m);return m}
+  mkTrail(hex){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array((this.n+2)*3),3));g.setDrawRange(0,0);
+    const l=new T.Line(g,new T.LineBasicMaterial({color:new T.Color(hex).multiplyScalar(1.6),transparent:true,blending:T.AdditiveBlending,depthWrite:false}));l.frustumCulled=false;this.sc.add(l);return l}
+  setTrail(l,pts){const a=l.geometry.attributes.position.array;pts.forEach((p,i)=>{a[i*3]=p.x;a[i*3+1]=.06;a[i*3+2]=p.z});l.geometry.setDrawRange(0,pts.length);l.geometry.attributes.position.needsUpdate=true}
+  mkAnt(s=1){const g=new T.Group(),body=new T.MeshStandardMaterial({color:0x2a1a16,metalness:.75,roughness:.28,emissive:HEX_A,emissiveIntensity:.32});
+    const sp=(r,x,y,sx)=>{const m=new T.Mesh(new T.SphereGeometry(r,18,14),body);m.position.set(x,y,0);m.scale.x=sx;g.add(m)};
+    sp(.15,-.25,.21,1.4);sp(.08,0,.21,1.35);sp(.095,.17,.23,1);
+    const eye=new T.MeshBasicMaterial({color:new T.Color(2.4,1.5,1)});[.065,-.065].forEach(z=>{const e=new T.Mesh(new T.SphereGeometry(.026,8,6),eye);e.position.set(.24,.26,z);g.add(e)});
+    const lm=new T.MeshStandardMaterial({color:0x1a1210,metalness:.6,roughness:.4}),lg=new T.CylinderGeometry(.012,.007,.36,5),legs=[];
+    for(let k=0;k<6;k++){const side=k<3?1:-1,p=new T.Group();p.position.set([-.07,0,.07][k%3],.21,0);const L=new T.Mesh(lg,lm);L.position.set(0,-.09,side*.15);L.rotation.x=side*1.05;p.add(L);g.add(p);legs.push({p,ph:(k%2)*Math.PI+(k<3?0:Math.PI)})}
+    [.05,-.05].forEach(z=>{const a=new T.Mesh(new T.CylinderGeometry(.007,.005,.26,4),lm);a.position.set(.3,.33,z*1.6);a.rotation.z=-.9;a.rotation.x=z*6;g.add(a)});
+    g.userData={legs,ph:0};g.scale.setScalar(s);this.sc.add(g);return g}
+  stepAnt(g,from,to,d){g.position.copy(from);const dx=to.x-from.x,dz=to.z-from.z;if(dx||dz)g.rotation.y=-Math.atan2(dz,dx);g.userData.ph+=d*22;g.userData.legs.forEach(l=>l.p.rotation.y=Math.sin(g.userData.ph+l.ph)*.5)}
+  along(t,pp){const n=t.length,i=Math.min(Math.floor(pp),n-1),f=Math.min(1,pp-i),a=this.V[t[i]],b=this.V[t[(i+1)%n]];return[a.clone().lerp(b,f),b]}
+  trailPts(t,pp){const pts=[];const i0=Math.min(Math.floor(pp),t.length);for(let s=0;s<=i0&&s<t.length;s++)pts.push(this.V[t[s]]);if(pp>=t.length)pts.push(this.V[t[0]]);else pts.push(this.along(t,pp)[0]);return pts}
+
+  /* ======================= ANT COLONY ======================= */
+  buildEdges(){const n=this.n;this.E=[];this.EM=[...Array(n)].map(()=>[]);
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=this.V[i].clone().setY(.05),b=this.V[j].clone().setY(.05),len=a.distanceTo(b),m=a.clone().add(b).multiplyScalar(.5);m.y=.2+len*.13;
+      const cur=new T.QuadraticBezierCurve3(a,m,b),me=new T.Mesh(new T.TubeGeometry(cur,28,.026,6,false),new T.MeshBasicMaterial({color:CA.clone(),transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
+      this.sc.add(me);const e={i,j,cur,me,v:0};this.E.push(e);this.EM[i][j]=this.EM[j][i]=e}}
+  setEdge(e,v){e.v=v;const g=(this.gain==null?1:this.gain)*.72;e.me.material.opacity=(.01+.3*Math.pow(v,1.5))*g;e.me.material.color.copy(CA).multiplyScalar((.12+.85*v*v)*g)}
+  showTau(tau,lo,hi){const n=this.n;this.E.forEach(e=>this.setEdge(e,Math.max(0,Math.min(1,(tau[e.i*n+e.j]-lo)/((hi-lo)||1)))))}
+  buildFlow(){const N=420,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(N*3),3));g.setDrawRange(0,0);
+    this.flow=new T.Points(g,new T.PointsMaterial({color:new T.Color(1.5,.85,.65),size:.11,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));this.flow.frustumCulled=false;this.sc.add(this.flow);this.fl=[];
+    this.upd.add((d,t)=>{const a=this.flow.geometry.attributes.position.array;this.fl.forEach((p,k)=>{const q=p.e.cur.getPoint((p.ph+t*p.sp)%1);a[k*3]=q.x;a[k*3+1]=q.y;a[k*3+2]=q.z});this.flow.geometry.setDrawRange(0,this.fl.length);this.flow.geometry.attributes.position.needsUpdate=true})}
+  setFlow(edges,per){this.fl=[];for(const e of edges){const c=per(e);for(let k=0;k<c&&this.fl.length<420;k++)this.fl.push({e,ph:this.rng(),sp:(.18+this.rng()*.12)*(this.rng()<.5?1:-1)})}}
+  mkWheel(cand){const g=new T.Group(),inner=new T.Group();g.add(inner);let s=0;const mx=Math.max(...cand.map(c=>c[1])),segs=[];
+    cand.forEach(([j,p])=>{const len=p*Math.PI*2,m=new T.Mesh(new T.RingGeometry(.46,.7,Math.max(2,Math.ceil(len*18)),1,s+.012,Math.max(.003,len-.024)),new T.MeshBasicMaterial({color:CA.clone().multiplyScalar(.35+1.5*p/mx),transparent:true,side:T.DoubleSide,depthWrite:false}));inner.add(m);segs.push({j,s,len,m});s+=len});
+    const ptr=new T.Mesh(new T.ConeGeometry(.08,.2,3),new T.MeshBasicMaterial({color:new T.Color(2.2,2.2,2.2)}));ptr.position.y=.82;ptr.rotation.z=Math.PI;g.add(ptr);
+    const hub=new T.Mesh(new T.RingGeometry(.4,.42,64),new T.MeshBasicMaterial({color:new T.Color(1.4,1.4,1.4),side:T.DoubleSide}));g.add(hub);
+    g.userData={inner,segs};this.sc.add(g);const bb=()=>g.quaternion.copy(this.cam.quaternion);this.upd.add(bb);g.userData.bb=bb;return g}
+  beam(a,b,p){const d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(.018,.018,d.length(),6,1,true),new T.MeshBasicMaterial({color:CA.clone().multiplyScalar(.4+2*p),transparent:true,opacity:.15+.85*p,blending:T.AdditiveBlending,depthWrite:false}));
+    m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());this.sc.add(m);return m}
+  colonyWalk(tours,sec,scale=.75){const ants=tours.map(()=>this.mkAnt(scale)),trails=tours.map((_,q)=>this.mkTrail(q===0?0xffd2c4:HEX_A));
+    return this.tween(sec,(k,d)=>{const pp=k*this.n;tours.forEach((t,q)=>{const[p,to]=this.along(t,Math.min(pp,this.n-1e-6));this.stepAnt(ants[q],p,to,d);this.setTrail(trails[q],this.trailPts(t,pp))})},lin).then(()=>({ants,trails}))}
+
+  async runACO(){const n=this.n,a=new ACO(this.D,n,{pop:12,alpha:1,beta:2,rho:.1},7),O=new T.Vector3();
+    this.buildCities(HEX_A);this.buildEdges();this.buildFlow();
+    const params=['α 1 · β 2 · ρ 0.10','12 ants'];
+    await this.chap(0,'The map',`${n} cities. An ant has to visit every one and come home on the shortest loop. Every road starts with the same pheromone, τmax, so no road looks better than another yet.`,async()=>{
+      this.hud([['MAX-MIN Ant System',params[0]],['colony',params[1]]]);
+      const s=this.shot(O,new T.Vector3(0,.95,1),7.3,5.3,4.2);await this.raiseCities();
+      await this.tween(1.8,k=>this.E.forEach(e=>this.setEdge(e,k)));await s;await this.wait(2.2)});
+    let L0=0;
+    await this.chap(1,'One ant, one choice','Standing on a city, the ant scores every city it has not visited: pheromone on that road to the power α, times closeness (1/d) to the power β. The scores become probabilities and the ant spins a roulette wheel.',async()=>{
+      let s0=0,bd=1e9;this.V.forEach((v,i)=>{if(v.length()<bd){bd=v.length();s0=i}});
+      const tau0=a.tau.slice();await this.tween(1.2,k=>{this.gain=1-.72*k;this.showTau(tau0,0,a.tmax)});const ant=this.mkAnt(1.1),trail=this.mkTrail(0xffd2c4),vis=new Uint8Array(n),tour=[s0];vis[s0]=1;let c=s0;
+      this.stepAnt(ant,this.V[s0],this.V[(s0+1)%n],0);
+      for(let st=0;st<n-1;st++){const slow=st<3;let tot=0;const cand=[];
+        for(let j=0;j<n;j++)if(!vis[j]){const w=Math.pow(a.tau[c*n+j],a.al)*a.eb[c*n+j];cand.push([j,w]);tot+=w}
+        cand.forEach(x=>x[1]/=tot);let x=this.rng(),pick=cand[cand.length-1][0];for(const[j,p]of cand){x-=p;if(x<=0){pick=j;break}}
+        if(slow){const mx=Math.max(...cand.map(q=>q[1]));
+          await this.shot(this.V[c].clone().setY(1),new T.Vector3(.3,.62,1),st===0?4.6:4.2,3.1,st===0?2.4:1.3);
+          const beams=cand.map(([j,p])=>this.beam(this.top(c,.3),this.top(j,.3),p/mx));
+          cand.slice().sort((u,v)=>v[1]-u[1]).slice(0,5).forEach(([j,p],r)=>this.label('p'+j,`city ${j+1} <b>${(p*100).toFixed(0)}%</b>`,this.top(j,1.15),r===0?'hot':''));
+          const w=this.mkWheel(cand);w.position.copy(this.V[c]).setY(1.75);w.scale.setScalar(.7);
+          const sg=w.userData.segs.find(q=>q.j===pick),target=Math.PI/2-(sg.s+sg.len*(.25+.5*this.rng()))+Math.PI*2*(st===0?4:3);
+          await this.wait(st===0?2.2:.6);
+          await this.tween(st===0?3:2,k=>{w.userData.inner.rotation.z=target*k},eo);
+          sg.m.material.color.setRGB(2.4,2.2,1.6);this.label('p'+pick,`city ${pick+1} <b>chosen</b>`,this.top(pick,1.15),'y');
+          await this.wait(st===0?1.6:.9);
+          this.upd.delete(w.userData.bb);this.rm(w,...beams);this.unlabel('p')}
+        const from=this.V[c],to=this.V[pick],pts=tour.map(i=>this.V[i]);
+        await this.tween(slow?1.5:.55,(k,d)=>{const p=from.clone().lerp(to,k);this.stepAnt(ant,p,to,d);this.setTrail(trail,[...pts,p])},slow?eio:lin);
+        vis[pick]=1;tour.push(pick);c=pick;
+        if(st===2){this.say('It repeats this at every city. With β = 2 the short roads dominate for now; pheromone will change the odds as the colony learns.');this.shot(O,new T.Vector3(0,1.1,.9),7,5,2.5)}}
+      const from=this.V[c],to=this.V[s0],pts=tour.map(i=>this.V[i]);
+      await this.tween(.6,(k,d)=>{const p=from.clone().lerp(to,k);this.stepAnt(ant,p,to,d);this.setTrail(trail,[...pts,p])},lin);
+      L0=tlen(tour,this.D,n);this.label('len',`tour length <b>${L0}</b>`,this.centroid(tour).setY(1.4),'hot');
+      this.hud([['MAX-MIN Ant System',params[0]],['first ant’s tour',L0]]);
+      await this.wait(3);this.unlabel('len');await this.fade([ant,trail],0,.8);this.rm(ant,trail);await this.tween(1,k=>{this.gain=.28+.72*k;this.showTau(tau0,0,a.tmax)})});
+    await this.chap(2,'The colony','Twelve ants do it at the same time, each from a random city. Every ant is one tour evaluation. Only the shortest tour of this iteration gets to leave pheromone.',async()=>{
+      this.before={tau:a.tau.slice(),lo:a.tmin,hi:a.tmax};a.step();
+      this.shot(O,new T.Vector3(0,1.15,1),7,5,2.2);
+      const{ants,trails}=await this.colonyWalk(a.tours,7.5);
+      const lens=a.tours.map(t=>tlen(t,this.D,n)),bi=lens.indexOf(Math.min(...lens));
+      this.hud([['iteration 1 · shortest',Math.min(...lens)],['longest of 12',Math.max(...lens)]]);
+      await this.fade([...ants,...trails.filter((_,q)=>q!==bi)],.05,1.2);
+      this.ibTube=this.tourTube(a.ib,new T.Color(1.5,.9,.7),.045);this.label('ib',`iteration best <b>${Math.min(...lens)}</b>`,this.centroid(a.ib).setY(1.4),'hot');
+      await this.wait(3);this.unlabel('ib');this.rm(...ants,...trails)});
+    await this.chap(3,'Evaporate, then reinforce','First every road loses ρ = 10% of its pheromone. Watch the whole web dim.',async()=>{
+      const{tau,lo,hi}=this.before,L=Math.min(lo,a.tmin),H=Math.max(hi,a.tmax),ev=tau.map(v=>v*(1-a.rho)),fin=a.tau,cur=new Float64Array(tau.length);
+      await this.shot(O,new T.Vector3(1,.42,.75),6.6,3.4,2.4);
+      await this.tween(3,k=>{for(let i=0;i<cur.length;i++)cur[i]=tau[i]+(ev[i]-tau[i])*k;this.showTau(cur,L,H)});
+      await this.wait(1);
+      this.say('Then the iteration-best ant deposits 1/L on every road it used. MAX-MIN keeps each τ between τmin and τmax, so no road is ever ruled out for good.');
+      const ib=a.ib,ibE=[];for(let i=0;i<n;i++)ibE.push(this.EM[ib[i]][ib[(i+1)%n]]);this.setFlow(ibE,()=>6);
+      const m=this.EM[ib[0]][ib[1]];this.label('dep',`τ += 1/${Math.min(...a.tours.map(t=>tlen(t,this.D,n)))}`,m.cur.getPoint(.5).setY(m.cur.getPoint(.5).y+.5),'hot');
+      await this.wait(.8);
+      await this.tween(3,k=>{for(let i=0;i<cur.length;i++)cur[i]=ev[i]+(fin[i]-ev[i])*k;this.showTau(cur,L,H)});
+      await this.wait(2.4);this.unlabel('dep');await this.fade([this.ibTube],0,1);this.rm(this.ibTube)});
+    await this.chap(4,'Many iterations later','Construct, evaporate, reinforce, again and again. Roads that belong to short tours collect pheromone, ants pick them more often, and the colony converges on one loop.',async()=>{
+      this.orbit(O,7.2,5,.78,40,Math.PI*1.2);let best=Infinity,tube=null;
+      for(let it=0;it<70;it++){a.step();this.showTau(a.tau,a.tmin,a.tmax);this.setFlow(this.E.filter(e=>e.v>.45),e=>Math.round(Math.pow((e.v-.45)/.55,1.5)*7));
+        if(a.best<best){best=a.best;this.rm(tube);tube=this.tourTube(a.bestT,new T.Color(1.35,.85,.7),.04,.06)}
+        this.hud([['iteration',a.iter],['best tour',best],['tours evaluated',a.evals.toLocaleString()]]);
+        if(it<2){const{ants,trails}=await this.colonyWalk(a.tours,2.4,.6);this.rm(...ants,...trails)}else await this.wait(it<15?.28:.12)}
+      this.setFlow([],()=>0);
+      const o0=this.E.map(e=>e.me.material.opacity);await this.tween(1.6,k=>this.E.forEach((e,i)=>{e.me.material.opacity=o0[i]*(1-.75*k)}));
+      this.label('fin',`best tour <b>${best}</b> · first ant ${L0}`,this.centroid(a.bestT).setY(1.6),'hot');
+      this.say(`After ${a.iter} iterations and ${a.evals.toLocaleString()} tour evaluations the colony’s best loop is ${best}, down from ${L0} for the first ant. No ant ever saw the whole map: the pheromone did the remembering.`);
+      await this.wait(7);this.unlabel('fin')});
+  }
+
+  /* ======================= GENETIC ALGORITHM ======================= */
+  mkPlate(){const cv=document.createElement('canvas');cv.width=256;cv.height=300;const tex=new T.CanvasTexture(cv),g=new T.Group(),pg=new T.PlaneGeometry(1.7,2);
+    const m=new T.Mesh(pg,new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide,depthWrite:false})),fr=new T.LineSegments(new T.EdgesGeometry(pg),new T.LineBasicMaterial({color:CG.clone().multiplyScalar(.7),transparent:true}));
+    g.add(m,fr);this.sc.add(g);return{g,cv,ctx:cv.getContext('2d'),tex,fr}}
+  drawPlate(p,t,L,tag,col='#62d3ff'){const c=p.ctx,W=this.W;c.clearRect(0,0,256,300);c.fillStyle='rgba(8,16,26,.78)';c.fillRect(0,0,256,300);
+    const X=i=>22+(W[i][0]+6.2)/12.4*212,Y=i=>22+(W[i][1]+4.7)/9.4*160;
+    c.strokeStyle=col;c.lineWidth=3;c.lineJoin='round';c.shadowColor=col;c.shadowBlur=12;c.beginPath();t.forEach((k,i)=>i?c.lineTo(X(k),Y(k)):c.moveTo(X(k),Y(k)));c.closePath();c.stroke();c.shadowBlur=0;
+    c.fillStyle='#f3f0ea';W.forEach((_,i)=>{c.beginPath();c.arc(X(i),Y(i),3.4,0,7);c.fill()});
+    c.fillStyle='#86a3b8';c.font='500 17px "IBM Plex Mono",monospace';c.fillText(tag,18,232);
+    c.fillStyle='#ffffff';c.font='600 34px "IBM Plex Mono",monospace';c.fillText(String(L),18,276);p.tex.needsUpdate=true}
+  arcPos(k,N){const a=-1.05+2.1*k/(N-1);return new T.Vector3(Math.sin(a)*9.6,2.9,-Math.cos(a)*9.6+1.8)}
+  movePlate(p,to,scale,face,sec){const f=p.g.position.clone(),s0=p.g.scale.x,q0=p.g.quaternion.clone(),tmp=new T.Object3D();tmp.position.copy(to);tmp.lookAt(face);const q1=tmp.quaternion.clone();
+    return this.tween(sec,k=>{p.g.position.lerpVectors(f,to,k);p.g.scale.setScalar(s0+(scale-s0)*k);p.g.quaternion.copy(q0).slerp(q1,k)})}
+  cubeTex(num,col){const key=num+col;if(this.texC.has(key))return this.texC.get(key);const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');
+    c.fillStyle='#0a0e16';c.fillRect(0,0,128,128);c.fillStyle=col;c.globalAlpha=.28;c.fillRect(6,6,116,116);c.globalAlpha=1;c.strokeStyle=col;c.lineWidth=7;c.strokeRect(7,7,114,114);
+    c.fillStyle='#fff';c.font='700 62px "IBM Plex Mono",monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(String(num),64,68);
+    const t=new T.CanvasTexture(cv);this.texC.set(key,t);return t}
+  mkCube(num,col,pos){const m=new T.Mesh(this.cubeGeo,new T.MeshBasicMaterial({map:this.cubeTex(num,col),transparent:true}));m.position.copy(pos);this.sc.add(m);return m}
+  paint(m,num,col){m.material.map=this.cubeTex(num,col);m.material.needsUpdate=true}
+  fly(m,to,sec,lift=.5){const f=m.position.clone();return this.tween(sec,k=>{m.position.lerpVectors(f,to,k);m.position.z+=Math.sin(Math.PI*k)*lift;m.rotation.x=Math.PI*2*k*(lift>0?1:0)},eio)}
+
+  async runGA(){const n=this.n,N=10,ga=new GA(this.D,n,{pop:N,pc:.9,pm:1,k:3,el:1},11),O=new T.Vector3(),C1='#62d3ff',C2='#b493ff',CY='#f5e663',CD='#454a58',CR='#ff5a5a';
+    this.buildCities(HEX_G);const plates=ga.pop.map(()=>this.mkPlate()),face=new T.Vector3(0,2.9,9);
+    const rank=()=>[...ga.fit.keys()].sort((x,y)=>ga.fit[x]-ga.fit[y]);
+    let gt=null;const ground=(t,col)=>{this.rm(gt);gt=this.tourTube(t,col||new T.Color(.45,.95,1.25),.04)};
+    const wide=()=>this.shot(new T.Vector3(0,2.3,-2.4),new T.Vector3(0,.48,1),10.2,6,2.6);
+    const L0=Math.min(...ga.fit);
+    await this.chap(0,'A population of guesses','Ten random tours. Each one is a chromosome: the order in which the cities are visited. Its fitness is its length, and shorter is fitter.',async()=>{
+      this.hud([['permutation GA','10 tours · tournament 3'],['crossover','OX, p = 0.9']]);
+      plates.forEach((p,k)=>{p.g.position.copy(this.arcPos(k,N)).setY(-3);p.g.lookAt(face);this.drawPlate(p,ga.pop[k],ga.fit[k],`tour ${k+1}`)});
+      wide();await this.raiseCities(2);
+      await this.tween(2.6,k=>plates.forEach((p,i)=>{const kk=Math.max(0,Math.min(1,k*1.8-i/N*.8));p.g.position.y=-3+5.9*eo(kk)}),lin);
+      const b=rank()[0];ground(ga.pop[b]);this.label('gb',`best so far <b>${ga.fit[b]}</b>`,this.centroid(ga.pop[b]).setY(1.2),'g');
+      plates[b].fr.material.color.setRGB(1.6,2.4,2.8);await this.wait(3.5);this.unlabel('gb')});
+    let P1,P2;
+    await this.chap(1,'Selection: a tournament','To pick a parent, three tours are drawn at random and the shortest of the three wins. Good tours win often, but a weak tour still gets the odd chance.',async()=>{
+      const tour=async(slot)=>{const pk=[];while(pk.length<3){const r=Math.floor(this.rng()*N);if(!pk.includes(r)&&r!==P1)pk.push(r)}
+        await Promise.all(pk.map(i=>{const to=plates[i].g.position.clone();to.y+=.9;to.z+=1.4;return this.movePlate(plates[i],to,1.12,face,1)}));
+        pk.forEach(i=>this.label('t'+i,`length <b>${ga.fit[i]}</b>`,plates[i].g.position.clone().setY(plates[i].g.position.y+1.45),'g'));
+        await this.wait(1.6);const w=pk.reduce((x,y)=>ga.fit[y]<ga.fit[x]?y:x);
+        this.label('t'+w,`winner <b>${ga.fit[w]}</b>`,plates[w].g.position.clone().setY(plates[w].g.position.y+1.45),'y');plates[w].fr.material.color.setRGB(2.6,2.4,1.2);
+        await this.wait(1.4);this.unlabel('t');await Promise.all(pk.filter(i=>i!==w).map(i=>this.movePlate(plates[i],this.arcPos(i,N),1,face,.9)));return w};
+      wide();P1=await tour(1);this.say('Second tournament, same rule. Its winner becomes the other parent.');P2=await tour(2);
+      plates.forEach((p,i)=>{if(i!==P1&&i!==P2)p.fr.material.color.copy(CG).multiplyScalar(.7)})});
+    let kid=[],cubes=[],slots=[],lasers=[],kidPlate;const sx=k=>(k-(n-1)/2)*.46,Y1=4.35,Y2=3.65,YC=2.7,lab=new T.Vector3(0,4.3,0);
+    await this.chap(2,'Crossover','Order crossover: copy a slice of parent 1 straight into the child, then read parent 2 from the end of the slice onward and fill the gaps in that order, skipping cities the child already has.',async()=>{
+      this.shot(new T.Vector3(0,3.95,0),new T.Vector3(0,.1,1),4.3,3.9,2.6);const others=plates.filter((_,i)=>i!==P1&&i!==P2).map(p=>p.g);this.fade(others,.12,1.4);this.others=others;
+      await Promise.all([this.movePlate(plates[P1],new T.Vector3(-2.3,5.9,0),.62,new T.Vector3(-2.3,5.9,9),2.4),this.movePlate(plates[P2],new T.Vector3(0,5.9,0),.62,new T.Vector3(0,5.9,9),2.4)]);
+      const p1=[...ga.pop[P1]],p2=[...ga.pop[P2]];
+      const r1=p1.map((g,k)=>this.mkCube(g+1,C1,new T.Vector3(sx(k),Y1,0))),r2=p2.map((g,k)=>this.mkCube(g+1,C2,new T.Vector3(sx(k),Y2,0)));
+      slots=p1.map((_,k)=>{const s=new T.LineSegments(new T.EdgesGeometry(this.cubeGeo),new T.LineBasicMaterial({color:0x4a5366}));s.position.set(sx(k),YC,0);this.sc.add(s);return s});
+      cubes.push(...r1,...r2);const lx=sx(0)-.62;this.label('r1','parent 1',new T.Vector3(lx-.5,Y1,0),'g');this.label('r2','parent 2',new T.Vector3(lx-.5,Y2,0));this.label('r3','child',new T.Vector3(lx-.5,YC,0),'y');
+      await this.wait(1.6);
+      const a=1+Math.floor(this.rng()*5),b=a+3+Math.floor(this.rng()*3);
+      lasers=[a,b].map(c=>{const m=new T.Mesh(new T.PlaneGeometry(.035,2.3),new T.MeshBasicMaterial({color:new T.Color(1.2,2.4,2.8),transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));m.position.set(sx(c)-.23,3.55,.01);this.sc.add(m);return m});
+      await this.tween(.8,k=>lasers.forEach(l=>l.material.opacity=k));
+      for(let k=0;k<n;k++)if(k<a||k>=b)this.paint(r1[k],p1[k]+1,CD);
+      kid=Array(n).fill(-1);const kc=[];
+      for(let k=a;k<b;k++){const m=this.mkCube(p1[k]+1,C1,r1[k].position);kc[k]=m;kid[k]=p1[k];await this.fly(m,new T.Vector3(sx(k),YC,0),.9,.35)}
+      this.say('Now parent 2, starting just after the slice. Cities already in the child are skipped; the rest drop into the next free gap, wrapping around.');await this.wait(1.4);
+      const used=new Set(p1.slice(a,b)),cur=new T.Mesh(new T.RingGeometry(.3,.34,40),new T.MeshBasicMaterial({color:new T.Color(2.6,2.4,1.2),side:T.DoubleSide}));this.sc.add(cur);cubes.push(cur);
+      let pos=b%n;for(let k=0;k<n;k++){const i=(b+k)%n,g=p2[i],sl=k<4?.75:.32;
+        const f=cur.position.clone(),to=new T.Vector3(sx(i),Y2,.25);await this.tween(sl*.5,q=>cur.position.lerpVectors(f,to,q));
+        if(used.has(g)){this.paint(r2[i],g+1,CR);await this.wait(sl*.6);this.paint(r2[i],g+1,CD);continue}
+        const m=this.mkCube(g+1,C2,r2[i].position);kc[pos]=m;kid[pos]=g;this.paint(r2[i],g+1,CD);await this.fly(m,new T.Vector3(sx(pos),YC,0),sl,.3);pos=(pos+1)%n}
+      this.rm(cur);cubes.push(...kc);this.kc=kc;
+      kidPlate=this.mkPlate();kidPlate.g.position.set(2.3,5.9,0);kidPlate.g.scale.setScalar(.001);const L=tlen(kid,this.D,n);this.drawPlate(kidPlate,kid,L,'child','#f3f0ea');
+      await this.tween(1,k=>kidPlate.g.scale.setScalar(.001+.62*eob(k)),lin);
+      this.label('kl',`child <b>${L}</b> · parents ${ga.fit[P1]} / ${ga.fit[P2]}`,new T.Vector3(2.3,7.05,0),'y');this.hud([['parents',`${ga.fit[P1]} · ${ga.fit[P2]}`],['child',L]]);
+      await this.wait(3.4)});
+    await this.chap(3,'Mutation','Inversion mutation picks a stretch of the child and reverses it. On the map that is the same move 2-opt uses to untangle two crossing roads.',async()=>{
+      this.unlabel('kl');const L1=tlen(kid,this.D,n),i=1+Math.floor(this.rng()*(n-6)),j=i+3+Math.floor(this.rng()*2),kc=this.kc;
+      for(let k=i;k<=j;k++)this.paint(kc[k],kid[k]+1,CY);await this.wait(1.2);
+      const seg=kc.slice(i,j+1);await this.tween(.7,q=>seg.forEach(m=>m.position.y=YC-.62*q));
+      await Promise.all(seg.map((m,o)=>{const f=m.position.clone(),to=new T.Vector3(sx(j-o),YC-.62,0),dz=(o-(seg.length-1)/2)*.35;return this.tween(1.6,q=>{m.position.lerpVectors(f,to,q);m.position.z=Math.sin(Math.PI*q)*dz})}));
+      await this.tween(.7,q=>seg.forEach(m=>m.position.y=YC-.62+.62*q));
+      const mk=kid.slice();for(let x=i,y=j;x<y;x++,y--)[mk[x],mk[y]]=[mk[y],mk[x]];const L2=tlen(mk,this.D,n);
+      this.drawPlate(kidPlate,mk,L2,'mutant',CY);ground(mk,new T.Color(1.6,1.45,.75));
+      this.label('ml',`after inversion <b>${L2}</b> (${L2<=L1?'−':'+'}${Math.abs(L2-L1)})`,new T.Vector3(2.3,7.05,0),'y');
+      this.say(L2<L1?'This time the mutation made the tour shorter. Often it makes it worse; selection sorts that out.':'This time the mutation made the tour longer. That happens a lot; selection is what throws the bad ones away.');
+      await this.wait(4.5);this.unlabel()});
+    await this.chap(4,'Generations','Every generation repeats this for all ten children, keeps the single best tour unchanged (elitism) and throws the parents away. Watch the ten tours start to look alike.',async()=>{
+      this.rm(...cubes,...slots,...lasers);this.fade(this.others,1,1.2);await this.fade([kidPlate.g],0,.6);this.rm(kidPlate.g);
+      plates.forEach(p=>p.fr.material.color.copy(CG).multiplyScalar(.7));
+      await Promise.all(plates.map((p,k)=>this.movePlate(p,this.arcPos(k,N),1,face,1.6)));
+      this.orbit(new T.Vector3(0,2.3,-2.4),10.2,6,.46,36,-.9);
+      for(let g=0;g<120;g++){ga.step();const o=rank();o.forEach((ix,k)=>this.drawPlate(plates[k],ga.pop[ix],ga.fit[ix],`#${k+1} of 10`,k===0?'#bff0ff':'#62d3ff'));
+        plates[0].fr.material.color.setRGB(1.4,2.3,2.8);if(g%3===0||g<12)ground(ga.bestT);
+        this.hud([['generation',ga.iter],['best tour',ga.best],['edges shared with best',Math.round(ga.agreement()*100)+'%']]);
+        await this.wait(g<12?.45:.1)}
+      ground(ga.bestT);this.label('fin',`best tour <b>${ga.best}</b> · first population ${L0}`,this.centroid(ga.bestT).setY(1.4),'g');
+      this.say(`After ${ga.iter} generations and ${ga.evals.toLocaleString()} tour evaluations the best loop is ${ga.best}, down from ${L0}. The GA never looks at single roads, only at whole tours, which is why it needs more generations than the colony needs iterations.`);
+      await this.wait(7);this.unlabel()});
+  }
+}
+
+function CinStage({mode,onClose,onMode,onReplay}){
+  const ref=useRef(null),[err,setErr]=useState('');
+  useEffect(()=>{let c=null,dead=false;
+    loadCinLibs().then(()=>{if(dead)return;try{c=new Cinema(ref.current,mode)}catch(e){setErr('This browser could not start WebGL, so the 3D film cannot play here.')}});
+    ref.current.querySelector('[data-a=close]').focus();return()=>{dead=true;c&&c.dispose()}},[]);
+  const other=mode==='aco'?'ga':'aco',oname=mode==='aco'?'genetic algorithm':'ant colony';
+  return html`<div class=${'cin '+mode} ref=${ref} role="dialog" aria-modal="true" aria-label="Cinematic 3D explainer">
+    <canvas></canvas><div class="lb top"></div><div class="lb bot"></div><div class="cin-labels"></div>
+    <div class="cin-head"><span class="cin-k">Loading the 3D scene…</span><h3 class="cin-t"></h3></div>
+    <div class="cin-hud"></div><p class="cin-cap">${err}</p>
+    <div class="cin-ctl"><button data-a="pause">Pause</button><button data-a="next">Next chapter</button><button onClick=${()=>onMode(other)}>Switch to the ${oname}</button><button data-a="close" onClick=${onClose}>Close</button></div>
+    <div class="cin-prog">${[0,1,2,3,4].map(i=>html`<span key=${i}></span>`)}</div>
+    <div class="cin-end"><h3>${mode==='aco'?'That is how the colony works.':'That is how the genetic algorithm works.'}</h3>
+      <div class="row" style=${{justifyContent:'center'}}><button class="go" onClick=${onReplay}>Replay</button><button onClick=${()=>onMode(other)}>Watch the ${oname}</button><button onClick=${onClose}>Back to the page</button></div></div>
+  </div>`;
+}
+function CinemaOverlay({mode,onClose,onMode}){
+  const[run,setRun]=useState(0);
+  useEffect(()=>{document.body.style.overflow='hidden';const k=e=>{if(e.key==='Escape')onClose()};addEventListener('keydown',k);return()=>{removeEventListener('keydown',k);document.body.style.overflow=''}},[]);
+  return html`<${CinStage} key=${mode+'-'+run} mode=${mode} onClose=${onClose} onMode=${onMode} onReplay=${()=>setRun(r=>r+1)}/>`;
+}
+
+function Reveal({children,style}){const r=useRef(null);
+  useEffect(()=>{const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){r.current.classList.add('in');io.disconnect()}},{threshold:.12});io.observe(r.current);return()=>io.disconnect()},[]);
+  return html`<div class="reveal" ref=${r} style=${style}>${children}</div>`}
+
+function App(){
+  const h=useRef(null),[cin,setCin]=useState(null);
+  const B3=(m,l,cl)=>html`<button class=${'b3d '+(cl||'')} onClick=${()=>setCin(m)}><span class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></span>${l}</button>`;
+  useEffect(()=>{if(RM)return;anime.timeline({easing:'easeOutExpo'})
+    .add({targets:h.current.querySelectorAll('.ch'),translateY:[90,0],opacity:[0,1],rotate:[10,0],delay:anime.stagger(30),duration:1100})
+    .add({targets:'.lede-r,.arena .pane',opacity:[0,1],translateY:[24,0],delay:anime.stagger(120),duration:900},'-=800')},[]);
+  const split=(t,cl)=>html`<span style=${{whiteSpace:'nowrap'}}>${t.split('').map((c,i)=>html`<span key=${i} class=${'ch '+(cl||'')}>${c}</span>`)}</span>`;
+  return html`<div>
+    <nav><b><i></i><span>Ants vs genes</span></b><a href="#race">Race</a><a href="#how">How they work</a><a href="#results">30-run results</a>${B3('aco','3D','sm')}</nav>
+    <section class="band" id="race"><div class="wrap hero">
+      <div class="lede">
+        <div><p class="eyebrow">Nature Inspired Computing · TSP</p><h1 ref=${h} style=${{marginTop:'14px'}}>${split('Ants','a')} ${split('vs')} ${split('genes','g')}</h1></div>
+        <div class="lede-r"><p>Ant Colony Optimization and a Genetic Algorithm race on the same travelling salesman map, with the same number of tour evaluations. Everything that moves below is the algorithms' live state: drag to orbit, change the parameters, or draw your own cities.</p>
+          <div class="keys"><span><i style=${{background:'#ff6b4a'}}></i>pheromone arcs and the ants walking their tours</span><span><i style=${{background:'#62d3ff'}}></i>the GA population, stacked by tour length</span></div>
+          <div class="cta3d">${B3('aco','3D: how the ants work')}${B3('ga','3D: how the genes work')}</div></div>
+      </div>
+      <${Race}/>
+    </div></section>
+    <section class="band" id="how" style=${{background:'linear-gradient(180deg,rgba(20,18,26,.7),rgba(20,18,26,.2))',borderTop:'1px solid var(--line)'}}><div class="wrap">
+      <${Reveal}><p class="eyebrow">Under the hood</p><h2 style=${{marginTop:'12px'}}>Two ways nature finds short paths</h2>
+      <p style=${{color:'var(--dim)',marginTop:'14px',maxWidth:'70ch'}}>Ants build each tour one city at a time and leave pheromone on good edges, so the colony learns which edges belong in short tours. The genetic algorithm treats whole tours as chromosomes and recombines the fitter ones, with no notion of distance beyond the tour length. Both labs below run the real rules.</p><//>
+      <div class="cta3d" style=${{marginTop:'22px'}}>${B3('aco','Watch the ant colony in 3D','sm')}${B3('ga','Watch the genetic algorithm in 3D','sm')}</div>
+      <div class="two"><${AntLab}/><${OXLab}/></div>
+    </div></section>
+    <section class="band" id="results"><div class="wrap">
+      <${Reveal}><p class="eyebrow">Benchmark</p><h2 style=${{marginTop:'12px'}}>Thirty runs per instance settle it</h2>
+      <p style=${{color:'var(--dim)',marginTop:'14px',maxWidth:'70ch'}}>These numbers come from the numpy benchmark (aco_vs_ga.py): MAX-MIN Ant System against the permutation GA on five TSPLIB instances, 30 seeded runs each, 50 ants or individuals for 1000 iterations, no local search on either side.</p><//>
+      <${Results}/>
+    </div></section>
+    <footer class="band"><div class="wrap">Nature Inspired Computing (24AM5PCNIC), alternative assessment. Instances from TSPLIB (Reinelt 1991). MAX-MIN Ant System after Stützle and Hoos (2000); GA operators after de Castro (2007).</div></footer>
+    ${cin?html`<${CinemaOverlay} mode=${cin} onClose=${()=>setCin(null)} onMode=${m=>setCin(m)}/>`:''}
+  </div>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+}
+</script>
+</body>
+</html>

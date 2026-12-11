@@ -1,0 +1,13 @@
+algorithm,setting,mean_length,std_length,chosen
+ACO,"beta=2.0, rho=0.02",5863.0,0.0,True
+ACO,"beta=2.0, rho=0.1",5873.2,17.91,False
+ACO,"beta=3.0, rho=0.02",5863.0,0.0,False
+ACO,"beta=3.0, rho=0.1",5878.2,21.11,False
+ACO,"beta=5.0, rho=0.02",5869.6,14.76,False
+ACO,"beta=5.0, rho=0.1",5886.6,21.96,False
+GA,"k=2, elites=1",10593.8,558.81,False
+GA,"k=2, elites=5",6819.6,156.9,False
+GA,"k=3, elites=1",8429.8,862.28,False
+GA,"k=3, elites=5",6211.4,115.33,False
+GA,"k=5, elites=1",6166.6,52.66,True
+GA,"k=5, elites=5",6252.0,99.32,False

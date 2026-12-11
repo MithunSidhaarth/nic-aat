@@ -1,0 +1,3 @@
+instance,cities,optimum,algorithm,runs,evaluations_per_run,best,worst,median,mean,std,best_gap_percent,mean_gap_percent,runs_hitting_optimum,mean_convergence_iteration,std_convergence_iteration,mean_wall_time_s,std_wall_time_s
+eil51,51,426,ACO,30,50001,426,431,428.0,428.2,1.32,0.0,0.516,4,618.5,127.9,1.737,0.074
+eil51,51,426,GA,30,50000,435,476,452.0,451.67,8.16,2.113,6.025,0,704.0,194.2,2.116,0.198
